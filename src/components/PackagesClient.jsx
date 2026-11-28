@@ -185,7 +185,7 @@ const PACKAGES = [
     inclusions: [
       { icon: "Video", label: "10–12 Edited Reels" },
       { icon: "Stories", label: "2–3 Stories per event" },
-      { icon: "Users", label: "1 Content Creator (No Founder)" },
+      { icon: "Users", label: "1 Content Creator" },
       { icon: "Monitor", label: "Page management during the wedding only" },
       { icon: "Package", label: "Post-event content delivery" },
       { icon: "Drone", label: "Drone Coverage available as add-on (+₹10,000)" },
@@ -201,7 +201,7 @@ const PACKAGES = [
     inclusions: [
       { icon: "Video", label: "20 Edited Reels" },
       { icon: "Stories", label: "6–8 Stories per event + Live coverage" },
-      { icon: "Users", label: "Team of 2 Content Creators (No Founder)" },
+      { icon: "Users", label: "Team of 2 Content Creators" },
       { icon: "Monitor", label: "Page management during & post-wedding" },
       { icon: "Package", label: "Post-event content delivery" },
       { icon: "Drone", label: "Drone Coverage available as add-on (+₹10,000)" },
@@ -245,8 +245,8 @@ const COMPARISON_ROWS = [
   {
     feature: "Content Creators",
     icon: "Users",
-    classic: "1 (No-founder)",
-    luxe: "2 (No-Founder)",
+    classic: "1",
+    luxe: "2",
     royal: "2–3 (Founder included)",
   },
   {
