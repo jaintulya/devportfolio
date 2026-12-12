@@ -76,13 +76,13 @@ export default function Navbar() {
     // Ordered list of sections with their URL path
     // Sections listed in page order (top → bottom)
     const SECTIONS = [
-      { id: "hero",         path: "/" },
-      { id: "reels",        path: "/work" },
-      { id: "services",     path: "/services" },
-      { id: "story",        path: "/story" },
+      { id: "hero", path: "/" },
+      { id: "reels", path: "/work" },
+      { id: "services", path: "/services" },
+      { id: "story", path: "/story" },
       { id: "testimonials", path: "/story" },   // stays on /story
-      { id: "faq",          path: "/story" },   // stays on /story
-      { id: "contact",      path: "/contact" },
+      { id: "faq", path: "/story" },   // stays on /story
+      { id: "contact", path: "/contact" },
     ];
 
     let rafId;
@@ -92,9 +92,9 @@ export default function Navbar() {
     const probe = () => {
       if (typeof window !== "undefined" && window.location.pathname.startsWith("/packages")) return;
       if (Date.now() < navigatingUntilRef.current) return;
-      const scrollY  = window.scrollY || window.pageYOffset;
-      const vh       = window.innerHeight;
-      const fullH    = document.documentElement.scrollHeight;
+      const scrollY = window.scrollY || window.pageYOffset;
+      const vh = window.innerHeight;
+      const fullH = document.documentElement.scrollHeight;
 
       // At very top → hero
       if (scrollY < vh * 0.45) {
@@ -283,18 +283,19 @@ export default function Navbar() {
   };
 
   const links = [
-    { l: "Work",      path: "/work",     sectionId: "reels" },
-    { l: "Services",  path: "/services", sectionId: "services" },
-    { l: "Packages",  path: "/packages", sectionId: "packages" },
-    { l: "Our Story", path: "/story",    sectionId: "story" },
-    { l: "Contact",   path: "/contact",  sectionId: "contact" },
+    { l: "Work", path: "/work", sectionId: "reels" },
+    { l: "Services", path: "/services", sectionId: "services" },
+    { l: "Packages", path: "/packages", sectionId: "packages" },
+    { l: "Our Story", path: "/story", sectionId: "story" },
+    { l: "Contact", path: "/contact", sectionId: "contact" },
   ];
 
   const isHero = pathname === "/" && !scrolled;
 
   return (
     <>
-      <style dangerouslySetInnerHTML={{ __html: `
+      <style dangerouslySetInnerHTML={{
+        __html: `
         .main-navbar {
           position: fixed;
           top: 16px;
@@ -393,7 +394,7 @@ export default function Navbar() {
       <nav
         ref={navRef}
         aria-label="Main navigation"
-        className={`main-navbar ${scrolled || isStandalone ? "nav-scrolled" : ""} ${isHero && !isStandalone ? "nav-in-hero" : ""}`}
+        className={`main-navbar ${scrolled || isStandalone ? "nav-scrolled" : ""} ${isHero && !isStandalone ? "nav-in-hero" : ""} ${mobileOpen ? "nav-transparent" : ""}`}
       >
         <div style={{
           display: "flex",
@@ -549,9 +550,12 @@ export default function Navbar() {
         <div
           style={{
             position: "fixed", inset: 0, zIndex: 150,
-            background: "rgba(26, 5, 7, 0.97)",
-            backdropFilter: "blur(20px)",
-            WebkitBackdropFilter: "blur(20px)",
+            overflow: "hidden",
+            backgroundColor: "#3A0B0E",
+            backgroundImage: "url(/seamless-texture.webp)",
+            backgroundRepeat: "repeat",
+            backgroundSize: "600px 600px",
+            backgroundPosition: "0 0",
             display: "flex", flexDirection: "column",
             alignItems: "center", justifyContent: "center",
             padding: "max(24px, env(safe-area-inset-top)) max(24px) max(24px, env(safe-area-inset-bottom))",
@@ -564,6 +568,8 @@ export default function Navbar() {
           onClick={(e) => { if (e.target === e.currentTarget) setMobileOpen(false); }}
         >
           <div style={{
+            position: "relative",
+            zIndex: 10,
             display: "flex", flexDirection: "column",
             alignItems: "center",
             width: "100%", maxWidth: 320,
