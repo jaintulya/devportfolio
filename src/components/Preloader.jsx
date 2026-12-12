@@ -25,22 +25,8 @@ export default function Preloader() {
     pathname && (pathname === "/works" || pathname.startsWith("/works/"))
   );
 
-  // Lifecycle phases: 'ready' -> 'drawing' -> 'filling' -> 'zooming' -> 'exiting' -> 'done'
-  const [phase, setPhase] = useState(() => {
-    if (typeof window !== "undefined") {
-      if (isAuditBot()) return "done";
-      const currentPath = window.location.pathname;
-      if (currentPath === "/works" || currentPath.startsWith("/works/")) {
-        return "done";
-      }
-      try {
-        if (sessionStorage.getItem("sp_loaded") === "1") {
-          return "done";
-        }
-      } catch (e) {}
-    }
-    return "ready";
-  });
+  // Lifecycle phases: keep initial render deterministic ("ready") for SSR hydration, then bypass immediately in useEffect if already loaded/works/bot
+  const [phase, setPhase] = useState("ready");
   const timersRef = useRef([]);
 
   const addTimer = (fn, delay) => {
@@ -55,8 +41,13 @@ export default function Preloader() {
   };
 
   useEffect(() => {
-    // 1. Immediately cancel and clean up if audit bot, on /works, or already loaded
-    if (isAuditBot() || isWorksRoute) {
+    let alreadyLoaded = false;
+    try {
+      alreadyLoaded = sessionStorage.getItem("sp_loaded") === "1";
+    } catch (e) {}
+
+    // 1. Immediately cancel and clean up if audit bot, on /works, or already loaded in session
+    if (isAuditBot() || isWorksRoute || alreadyLoaded) {
       clearAllTimers();
       setPhase("done");
       document.body.classList.remove("sp-preloader-active", "sp-preloader-exiting");
