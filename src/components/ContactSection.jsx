@@ -742,7 +742,7 @@ export default function ContactSection() {
               title="Shaadi Pitara Studio Office Interactive Map"
               className="c-map-iframe"
               src="https://maps.google.com/maps?q=32%2C%20Angel%20Arcade%2C%20Sarvodaya%20Nagar%2C%20Opp.%20Kalupur%20Co-op.%20Bank%2C%20Ghatlodiya%2C%20Ahmedabad%2C%20Gujarat%20380061&t=&z=16&ie=UTF8&iwloc=&output=embed"
-              loading="lazy"
+              loading="eager"
               allowFullScreen=""
               referrerPolicy="no-referrer-when-downgrade"
             />

@@ -270,11 +270,6 @@ export default function HeroSection() {
             <span className="hero-eyebrow-text">
               EVERY WEDDING HAS A STORY
             </span>
-            <div className="flex items-center justify-center gap-3 mt-3 mb-2 opacity-65" aria-hidden="true">
-              <span className="h-[1px] w-10 sm:w-14 bg-gradient-to-r from-transparent to-[#D4B896]" />
-              <span className="text-[#D4B896] text-[8px] leading-none">✦</span>
-              <span className="h-[1px] w-10 sm:w-14 bg-gradient-to-l from-transparent to-[#D4B896]" />
-            </div>
           </div>
 
           {/* Main Headline */}
