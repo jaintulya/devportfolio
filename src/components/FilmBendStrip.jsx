@@ -104,15 +104,6 @@ export default function FilmBendStrip({ reels, onOpen, isMobile, onSeeMore }) {
                 <polygon points="6 3 20 12 6 21 6 3" />
               </svg>
             </button>
-
-            <div style={{
-              position: "absolute", top: 8, right: 8, zIndex: 4, pointerEvents: "none",
-              padding: "2px 7px", background: "rgba(10,2,3,0.7)", backdropFilter: "blur(6px)",
-              fontFamily: "var(--font-body)", fontSize: 9, letterSpacing: "0.08em",
-              color: "rgba(247,230,204,0.7)",
-            }}>
-              {reel.duration}
-            </div>
           </div>
         ))}
       </div>
@@ -329,81 +320,15 @@ export default function FilmBendStrip({ reels, onOpen, isMobile, onSeeMore }) {
     [getSlots, getRelFor, reels.length]
   );
 
-  // ── Tap-to-expand animation ──
+  // ── Tap-to-expand animation (delegates to unified GSAP expandCardToModal via onOpen) ──
   const expandCardAndOpenModal = useCallback(
     (reelIndex) => {
       const reel = reels[reelIndex];
       if (!reel) return;
-      const card = cardRefs.current[reelIndex];
-      if (!card) { onOpen?.(reel); return; }
-
-      const rect = card.getBoundingClientRect();
-      const viewportW = window.innerWidth;
-      const viewportH = window.innerHeight;
-
-      // Create backdrop
-      const backdrop = document.createElement("div");
-      backdrop.style.cssText = `
-        position:fixed;inset:0;z-index:99990;
-        background:rgba(5,1,2,0);
-        transition:background .4s ease;
-        pointer-events:none;
-      `;
-      document.body.appendChild(backdrop);
-
-      // Create clone of the card
-      const clone = card.cloneNode(true);
-      clone.style.cssText = `
-        position:fixed;
-        left:${rect.left}px;
-        top:${rect.top}px;
-        width:${rect.width}px;
-        height:${rect.height}px;
-        border-radius:14px;
-        overflow:hidden;
-        z-index:99991;
-        pointer-events:none;
-        will-change:transform,opacity;
-        transform-origin:center center;
-        transition:none;
-        box-shadow:0 20px 60px rgba(0,0,0,0.6);
-        border:1.5px solid rgba(212,184,150,0.22);
-      `;
-      document.body.appendChild(clone);
-
-      // Hide original card temporarily
-      card.style.opacity = "0";
-
-      // Calculate target: center of viewport, scaled up
-      const targetW = Math.min(viewportW * 0.75, 300);
-      const targetH = targetW * (16 / 9);
-      const targetLeft = (viewportW - targetW) / 2;
-      const targetTop = (viewportH - targetH) / 2;
-
-      // Force reflow then animate
-      clone.offsetHeight; // eslint-disable-line no-unused-expressions
-      requestAnimationFrame(() => {
-        backdrop.style.background = "rgba(5,1,2,0.92)";
-        clone.style.transition = "left .4s cubic-bezier(.22,.8,.2,1), top .4s cubic-bezier(.22,.8,.2,1), width .4s cubic-bezier(.22,.8,.2,1), height .4s cubic-bezier(.22,.8,.2,1), border-radius .4s ease, box-shadow .4s ease";
-        clone.style.left = `${targetLeft}px`;
-        clone.style.top = `${targetTop}px`;
-        clone.style.width = `${targetW}px`;
-        clone.style.height = `${targetH}px`;
-        clone.style.borderRadius = "18px";
-        clone.style.boxShadow = "0 40px 100px rgba(0,0,0,0.9)";
-      });
-
-      // After animation completes, open modal and clean up
-      setTimeout(() => {
-        clone.remove();
-        backdrop.remove();
-        // Restore original card opacity
-        card.style.opacity = "";
-        applySlots(true);
-        onOpen?.(reel);
-      }, 420);
+      const card = cardRefs.current[reelIndex] || null;
+      onOpen?.(reel, card);
     },
-    [reels, onOpen, applySlots]
+    [reels, onOpen]
   );
 
   // ── Raw touch event handling via useEffect ──
@@ -812,16 +737,6 @@ export default function FilmBendStrip({ reels, onOpen, isMobile, onSeeMore }) {
                   <polygon points="6 3 20 12 6 21 6 3" />
                 </svg>
               </button>
-
-
-              <div style={{
-                position: "absolute", top: 8, right: 8, zIndex: 6, pointerEvents: "none",
-                padding: "2px 7px", background: "rgba(10,2,3,0.7)", backdropFilter: "blur(6px)",
-                fontFamily: "var(--font-body)", fontSize: 9, letterSpacing: "0.08em",
-                color: "rgba(247,230,204,0.7)",
-              }}>
-                {reel.duration}
-              </div>
             </div>
           );
         })}
@@ -834,7 +749,7 @@ export default function FilmBendStrip({ reels, onOpen, isMobile, onSeeMore }) {
         textAlign: "center", width: "100%", pointerEvents: "none",
       }}>
         <div style={{ fontSize: 10, color: "var(--brand-gold)", textTransform: "uppercase", letterSpacing: "0.18em", marginBottom: 4, fontFamily: "var(--font-mono)" }}>
-          {reels[activeIndex]?.category}
+          {reels[activeIndex]?.categoryLabel || reels[activeIndex]?.category}
         </div>
         <div style={{ fontSize: 19, color: "var(--brand-cream)", fontStyle: "italic", fontFamily: "'Playfair Display', Georgia, serif", lineHeight: 1.2 }}>
           {reels[activeIndex]?.title}

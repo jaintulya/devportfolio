@@ -1,26 +1,24 @@
 "use client";
 import { useRef, useEffect, useState, useCallback } from "react";
-import { createPortal } from "react-dom";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Link from "next/link";
-import { reelData, reelCategories } from "@/lib/reelData";
+import {
+  reelCategories,
+  ROTATION_ANCHOR_MS,
+  getHomepageFeaturedReels,
+  getWorksEpoch,
+  getHomepageEpoch,
+} from "@/lib/reelData";
 import { lenisRef } from "@/components/SmoothScroll";
+import { expandCardToModal } from "@/lib/expandCardAnimation";
 import FilmBendStrip from "./FilmBendStrip";
+import ReelVideoModal from "./ReelVideoModal";
 
 gsap.registerPlugin(ScrollTrigger);
 
-function getEmbedUrl(url) {
-  return url.replace(/\/$/, "") + "/embed/";
-}
-
-// One featured reel per category
-function getFeaturedReels() {
-  return reelCategories
-    .map((cat) => reelData.find((r) => r.category === cat.id))
-    .filter(Boolean);
-}
-const FEATURED_REELS = getFeaturedReels();
+// Deterministic initial SSR slice (Epoch 0); updated on client mount for 7-day / 15-day time rotation
+const INITIAL_FEATURED_REELS = getHomepageFeaturedReels(ROTATION_ANCHOR_MS, 0, 0);
 
 
 // ── Custom Coverflow for Desktop ─────────────────────────────────────────────
@@ -54,10 +52,11 @@ function ReelCoverflow({ reels, onOpen, getCatLabel }) {
       const distance = Math.abs(offset);
       const ramp = Math.pow(distance, 0.56);
       const tilt = Math.min(44 * ramp, 82) * Math.sign(offset);
+      const zPos = 80 - 0.5 * width * ramp;
 
       card.style.filter = `brightness(1)`;
       card.style.transform =
-        `translateX(calc(-50% + ${offset * pitch}px)) translateZ(${-0.5 * width * ramp}px) rotateY(${-tilt}deg)`;
+        `translateX(calc(-50% + ${offset * pitch}px)) translateZ(${zPos}px) rotateY(${-tilt}deg)`;
       const edge = Math.min(1, Math.max(0, count / 2 - distance));
       card.style.opacity = String(edge > 0 ? 1 : 0);
       card.style.zIndex = String(100 - Math.round(distance));
@@ -159,6 +158,7 @@ function ReelCoverflow({ reels, onOpen, getCatLabel }) {
 
   return (
     <div ref={containerRef} style={{ width: "100%", userSelect: "none" }}>
+      <style>{`.coverflow-card:hover .cf-play-btn { transform: translate(-50%,-50%) scale(1.1) !important; border-color: rgba(212,184,150,0.95) !important; }`}</style>
       {/* Coverflow track */}
       <div
         ref={frameRef}
@@ -191,10 +191,19 @@ function ReelCoverflow({ reels, onOpen, getCatLabel }) {
             <div
               key={reel.id}
               ref={(node) => { cardRefs.current[index] = node; }}
-              className="coverflow-card preserve-3d"
+              className="coverflow-card"
+              role="button"
+              tabIndex={0}
+              aria-label={`Play ${reel.title}`}
               onClick={(e) => {
                 if (dragRef.current?.isDragging) return;
                 onOpen(e.currentTarget, reel, index);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  onOpen(e.currentTarget, reel, index);
+                }
               }}
               onMouseMove={(e) => {
                 if (dragRef.current?.isDragging) return;
@@ -203,7 +212,7 @@ function ReelCoverflow({ reels, onOpen, getCatLabel }) {
                 const ny = (e.clientY - rect.top) / rect.height - 0.5;
                 e.currentTarget.style.transform =
                   e.currentTarget.style.transform.split(" rotateX(")[0] +
-                  ` rotateX(${-ny * 12}deg) rotateY(${nx * 12}deg)`;
+                  ` rotateX(${-ny * 8}deg) rotateY(${nx * 8}deg)`;
               }}
               onMouseLeave={() => {
                 paint();
@@ -220,7 +229,6 @@ function ReelCoverflow({ reels, onOpen, getCatLabel }) {
                 background: "#1a0408",
                 willChange: "transform",
                 transition: "box-shadow 0.4s ease",
-                transformStyle: "preserve-3d",
               }}
             >
               <img
@@ -235,42 +243,27 @@ function ReelCoverflow({ reels, onOpen, getCatLabel }) {
                   objectFit: "cover",
                   display: "block",
                   pointerEvents: "none",
-                  transform: "translateZ(-8px) scale(1.04)",
                   transition: "transform 0.4s ease",
                 }}
               />
-              {/* Play button */}
-              <button
-                type="button"
-                onPointerDown={(e) => {
-                  e.stopPropagation();
-                }}
-                onPointerUp={(e) => {
-                  e.stopPropagation();
-                }}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (dragRef.current?.isDragging) return;
-                  const card = e.currentTarget.closest(".coverflow-card") || cardRefs.current[index];
-                  onOpen(card, reel, index);
-                }}
-                aria-label={`Play ${reel.title}`}
+              {/* Play icon (decorative, card container handles accessible pointer & keyboard click reliably) */}
+              <div
+                aria-hidden="true"
+                className="cf-play-btn"
                 style={{
                   position: "absolute", top: "50%", left: "50%",
-                  transform: "translate(-50%,-50%) translateZ(16px)",
+                  transform: "translate(-50%,-50%)",
                   width: 52, height: 52, borderRadius: "50%",
-                  background: "rgba(10,2,3,0.65)",
-                  border: "1.5px solid rgba(212,184,150,0.65)",
+                  background: "rgba(10,2,3,0.68)",
+                  border: "1.5px solid rgba(212,184,150,0.7)",
                   backdropFilter: "blur(6px)",
                   display: "flex", alignItems: "center", justifyContent: "center",
-                  cursor: "pointer", zIndex: 5,
+                  pointerEvents: "none", zIndex: 5,
                   transition: "transform 0.3s ease, border-color 0.3s ease",
                 }}
-                onMouseEnter={(e) => { e.currentTarget.style.transform = "translate(-50%,-50%) translateZ(24px) scale(1.1)"; }}
-                onMouseLeave={(e) => { e.currentTarget.style.transform = "translate(-50%,-50%) translateZ(16px) scale(1)"; }}
               >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="var(--brand-cream)"><polygon points="6 3 20 12 6 21 6 3" /></svg>
-              </button>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="var(--brand-cream)" style={{ marginLeft: 2 }}><polygon points="6 3 20 12 6 21 6 3" /></svg>
+              </div>
               {/* Dark protective gradient for crystal-clear readability */}
               <div
                 aria-hidden="true"
@@ -294,7 +287,6 @@ function ReelCoverflow({ reels, onOpen, getCatLabel }) {
                   padding: "0 16px 14px",
                   pointerEvents: "none",
                   zIndex: 4,
-                  transform: "translateZ(18px)",
                 }}
               >
                 <div
@@ -334,19 +326,6 @@ function ReelCoverflow({ reels, onOpen, getCatLabel }) {
                     }}
                   >
                     {getCatLabel(reel.category)}
-                  </span>
-
-                  {/* Clean duration text */}
-                  <span
-                    style={{
-                      fontFamily: "var(--font-mono)",
-                      fontSize: 10,
-                      letterSpacing: "0.08em",
-                      color: "rgba(247, 230, 204, 0.75)",
-                      textShadow: "0 1px 4px rgba(0,0,0,0.85)",
-                    }}
-                  >
-                    {reel.duration}
                   </span>
                 </div>
               </div>
@@ -428,22 +407,23 @@ export default function ReelShowcase() {
   const [activeReel, setActiveReel] = useState(null);
   const [activeReelIndex, setActiveReelIndex] = useState(0);
   const [modalOpen, setModalOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
-  const allReels = FEATURED_REELS;
-  const iframeRef = useRef(null);
+  const [featuredReels, setFeaturedReels] = useState(INITIAL_FEATURED_REELS);
+  const allReels = featuredReels;
 
   useEffect(() => {
-    setMounted(true);
+    setFeaturedReels(
+      getHomepageFeaturedReels(Date.now(), getWorksEpoch(), getHomepageEpoch())
+    );
     const check = () => setIsMobile(window.innerWidth < 768);
     check();
     window.addEventListener("resize", check);
     return () => window.removeEventListener("resize", check);
   }, []);
 
-  const getCatLabel = (catId) => {
+  const getCatLabel = useCallback((catId) => {
     const found = reelCategories.find((c) => c.id === catId);
     return found ? found.label : catId;
-  };
+  }, []);
 
   const isExpandingRef = useRef(false);
 
@@ -459,14 +439,12 @@ export default function ReelShowcase() {
     lenisRef.current?.stop();
   }, [allReels]);
 
-  // ── Tap/Click-to-expand animation on desktop & mobile using GSAP ──
   const expandCardAndOpenModal = useCallback(
     (cardElement, reel, idx) => {
       let card = cardElement;
       let r = reel;
       let i = idx;
       if (card && card.id && !card.nodeType) {
-        // Called as (reel, idx)
         r = card;
         i = reel;
         card = null;
@@ -480,362 +458,19 @@ export default function ReelShowcase() {
       }
 
       isExpandingRef.current = true;
-      if (typeof window !== "undefined") window.__lenis?.stop();
-      lenisRef.current?.stop();
-
-      const rect = card.getBoundingClientRect();
-      const viewportW = window.innerWidth;
-      const viewportH = window.innerHeight;
-      const isMobileScreen = viewportW < 768;
-
-      // ── MOBILE: Centered expand animation via GSAP ──
-      if (isMobileScreen) {
-        const backdrop = document.createElement("div");
-        backdrop.style.cssText = `
-          position: fixed; inset: 0; z-index: 99990;
-          background: rgba(20, 4, 6, 0.3);
-          backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-          opacity: 0; pointer-events: none;
-        `;
-        document.body.appendChild(backdrop);
-
-        const clone = card.cloneNode(true);
-        clone.style.cssText = `
-          position: fixed;
-          left: ${rect.left}px;
-          top: ${rect.top}px;
-          width: ${rect.width}px;
-          height: ${rect.height}px;
-          border-radius: 14px;
-          overflow: hidden;
-          z-index: 99991;
-          pointer-events: none;
-          box-shadow: 0 20px 60px rgba(0,0,0,0.6);
-          border: 1.5px solid rgba(212,184,150,0.22);
-        `;
-        document.body.appendChild(clone);
-        card.style.opacity = "0";
-
-        const maxAvailH = viewportH * 0.70;
-        const targetW = Math.round(Math.min(viewportW * 0.88, maxAvailH * (9 / 16), 330));
-        const targetH = Math.round(targetW * (16 / 9));
-        const targetLeft = (viewportW - targetW) / 2;
-        const targetTop = (viewportH - targetH) / 2;
-
-        const mobileTl = gsap.timeline({
-          onComplete: () => {
-            clone.remove();
-            backdrop.remove();
-            card.style.opacity = "";
-            isExpandingRef.current = false;
-            openModal(r, realIndex);
-          },
-        });
-
-        mobileTl.to(backdrop, { opacity: 1, duration: 0.38, ease: "power2.out" }, 0);
-        mobileTl.to(clone, {
-          left: targetLeft,
-          top: targetTop,
-          width: targetW,
-          height: targetH,
-          borderRadius: 18,
-          boxShadow: "0 40px 100px rgba(0,0,0,0.9)",
-          duration: 0.42,
-          ease: "power3.out",
-        }, 0);
-
-        return;
-      }
-
-      // ── LAPTOP / DESKTOP: High-Performance GSAP Choreographed Animation ──
-      // 1. Root overlay
-      const overlay = document.createElement("div");
-      overlay.style.cssText = `
-        position: fixed; inset: 0; z-index: 99995;
-        pointer-events: none; overflow: hidden;
-      `;
-      document.body.appendChild(overlay);
-
-      // 2. Backdrop
-      const backdrop = document.createElement("div");
-      backdrop.style.cssText = `
-        position: fixed; inset: 0;
-        background: rgba(20, 4, 6, 0.3);
-        backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-        opacity: 0;
-      `;
-      overlay.appendChild(backdrop);
-
-      // 3. Modal Shell Container (matches the real modal structure)
-      const modalWrapper = document.createElement("div");
-      modalWrapper.style.cssText = `
-        position: fixed; inset: 0;
-        display: flex; align-items: center; justify-content: center;
-        padding: clamp(20px, 4vw, 48px);
-      `;
-      overlay.appendChild(modalWrapper);
-
-      const modalShell = document.createElement("div");
-      modalShell.style.cssText = `
-        display: flex; align-items: center; gap: 44px;
-        width: 100%; max-width: 880px; max-height: 90vh;
-        flex-direction: row; overflow: hidden;
-        background: linear-gradient(160deg, rgba(26, 5, 7, 0.45) 0%, rgba(26, 5, 7, 0.65) 100%), url('/workbg.webp') center / cover no-repeat, #2A080A;
-        border-radius: 24px;
-        border: 1.5px solid rgba(212,184,150,0.26);
-        box-shadow: 0 35px 90px rgba(0,0,0,0.92), 0 0 0 1px rgba(212,184,150,0.12);
-        position: relative;
-        padding: 36px 40px;
-        opacity: 0;
-        transform: scale(0.96);
-      `;
-      modalWrapper.appendChild(modalShell);
-
-      // Left video placeholder to lock target coordinates
-      const targetW = Math.min(360, viewportW * 0.38);
-      const targetH = Math.min(viewportH * 0.80, targetW * (16 / 9));
-      const realTargetW = targetH * (9 / 16);
-
-      const videoPlaceholder = document.createElement("div");
-      videoPlaceholder.style.cssText = `
-        position: relative; flex-shrink: 0;
-        width: ${realTargetW}px;
-        height: ${targetH}px;
-        border-radius: 16px;
-        visibility: hidden;
-      `;
-      modalShell.appendChild(videoPlaceholder);
-
-      // Right Info Panel
-      const infoPanel = document.createElement("div");
-      infoPanel.style.cssText = `
-        flex: 1; min-width: 0; display: flex; flex-direction: column; width: 100%;
-      `;
-      modalShell.appendChild(infoPanel);
-
-      // Index text
-      const indexEl = document.createElement("div");
-      indexEl.style.cssText = `
-        font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.3em;
-        color: rgba(212,184,150,0.4); margin-bottom: 20px; text-transform: uppercase;
-        opacity: 0; transform: translateX(35px);
-      `;
-      indexEl.textContent = `${String(realIndex + 1).padStart(2, "0")} / ${String(allReels.length).padStart(2, "0")}`;
-      infoPanel.appendChild(indexEl);
-
-      // Category Pill
-      const pillEl = document.createElement("div");
-      pillEl.style.cssText = `
-        display: inline-flex; align-items: center; gap: 8px; margin-bottom: 16px;
-        padding: 5px 14px; background: rgba(212,184,150,0.07);
-        border: 1px solid rgba(212,184,150,0.18); border-radius: 100px; align-self: flex-start;
-        opacity: 0; transform: translateX(35px);
-      `;
-      pillEl.innerHTML = `
-        <div style="width: 5px; height: 5px; border-radius: 50%; background: var(--brand-gold);"></div>
-        <span style="font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--brand-gold);">${getCatLabel(r.category)}</span>
-      `;
-      infoPanel.appendChild(pillEl);
-
-      // Title & Duration Row
-      const titleRow = document.createElement("div");
-      titleRow.style.cssText = `
-        display: flex; align-items: flex-start; gap: 12px; margin-bottom: 20px;
-        opacity: 0; transform: translateX(45px);
-      `;
-      titleRow.innerHTML = `
-        <h2 style="font-family: 'Playfair Display', Georgia, serif; font-size: clamp(28px, 3.5vw, 42px); font-weight: 400; font-style: italic; color: var(--brand-cream); line-height: 1.2; letter-spacing: -0.01em; margin: 0; flex: 1;">
-          ${r.title}
-        </h2>
-        <div style="font-family: var(--font-mono); font-size: 14px; color: var(--brand-gold); font-weight: 600; letter-spacing: 0.05em; flex-shrink: 0;">
-          ${r.duration}
-        </div>
-      `;
-      infoPanel.appendChild(titleRow);
-
-      // Gold Divider Line
-      const divider = document.createElement("div");
-      divider.style.cssText = `
-        width: 100%; height: 1px; background: rgba(212,184,150,0.1); margin-bottom: 28px;
-        opacity: 0; transform: scaleX(0); transform-origin: left center;
-      `;
-      infoPanel.appendChild(divider);
-
-      // Controls Row
-      const controlsRow = document.createElement("div");
-      controlsRow.style.cssText = `
-        display: flex; gap: 8px; width: 100%; justify-content: space-between;
-        opacity: 0; transform: translateY(20px);
-      `;
-      controlsRow.innerHTML = `
-        <div style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 12px 24px; background: rgba(212,184,150,0.08); border: 1px solid rgba(212,184,150,0.22); color: var(--brand-cream); font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; border-radius: 4px;">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7" /></svg>
-          Prev
-        </div>
-        <div style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 12px 24px; background: rgba(212,184,150,0.08); border: 1px solid rgba(212,184,150,0.22); color: var(--brand-cream); font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; border-radius: 4px;">
-          Next
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
-        </div>
-      `;
-      infoPanel.appendChild(controlsRow);
-
-      // Close Button icon
-      const closeBtn = document.createElement("div");
-      closeBtn.style.cssText = `
-        position: absolute; top: 20px; right: 20px; z-index: 50;
-        width: 38px; height: 38px; border-radius: 50%;
-        background: rgba(212,184,150,0.08); border: 1px solid rgba(212,184,150,0.22);
-        color: var(--brand-cream); display: flex; align-items: center; justify-content: center;
-        opacity: 0; transform: scale(0.8);
-      `;
-      closeBtn.innerHTML = `
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M18 6L6 18M6 6l12 12" />
-        </svg>
-      `;
-      modalShell.appendChild(closeBtn);
-
-      // Measure target video placeholder rect
-      const targetRect = videoPlaceholder.getBoundingClientRect();
-
-      // 4. Moving Card Clone
-      const clone = card.cloneNode(true);
-      clone.style.cssText = `
-        position: fixed;
-        left: ${rect.left}px;
-        top: ${rect.top}px;
-        width: ${rect.width}px;
-        height: ${rect.height}px;
-        border-radius: 14px;
-        overflow: hidden;
-        z-index: 99998;
-        pointer-events: none;
-        box-shadow: 0 20px 60px rgba(0,0,0,0.6);
-        border: 1.5px solid rgba(212,184,150,0.22);
-      `;
-      overlay.appendChild(clone);
-      card.style.opacity = "0";
-
-      // Center stage pop-out coordinates ("click kiya vo bahar aaya")
-      const centerW = Math.min(viewportW * 0.28, 340);
-      const centerH = centerW * (16 / 9);
-      const centerLeft = (viewportW - centerW) / 2;
-      const centerTop = (viewportH - centerH) / 2;
-
-      // Inner elements of clone to fade out when docking to side
-      const cloneOverlays = clone.querySelectorAll("button, div[style*='position: absolute']");
-
-      // ── GSAP Choreographed Master Timeline ──
-      const masterTl = gsap.timeline({
+      expandCardToModal({
+        cardElement: card,
+        reel: r,
+        index: realIndex,
+        totalCount: allReels.length,
+        categoryLabel: getCatLabel(r.category),
         onComplete: () => {
+          isExpandingRef.current = false;
           openModal(r, realIndex);
-          gsap.to(overlay, {
-            opacity: 0,
-            duration: 0.24,
-            ease: "power1.out",
-            onComplete: () => {
-              overlay.remove();
-              card.style.opacity = "";
-              isExpandingRef.current = false;
-            },
-          });
         },
       });
-
-      // ── Step 1: "click kiya vo bahar aaya" (Card lifts & pops out to center stage) ──
-      masterTl.to(backdrop, {
-        opacity: 1,
-        duration: 0.55,
-        ease: "power2.out",
-      }, 0);
-
-      masterTl.to(clone, {
-        left: centerLeft,
-        top: centerTop,
-        width: centerW,
-        height: centerH,
-        borderRadius: 18,
-        boxShadow: "0 35px 95px rgba(0, 0, 0, 0.95), 0 0 45px rgba(212, 184, 150, 0.25)",
-        duration: 0.58,
-        ease: "power3.out",
-      }, 0);
-
-      // Distinct pause at center so user clearly sees the card front and center!
-      const glideStartTime = 0.70;
-
-      // ── Step 2: "fir side hogya jaha actually reel dhikne wali hoo" (Glides to left slot) ──
-      masterTl.to(clone, {
-        left: targetRect.left,
-        top: targetRect.top,
-        width: targetRect.width,
-        height: targetRect.height,
-        borderRadius: 16,
-        boxShadow: "0 24px 60px rgba(0, 0, 0, 0.75)",
-        duration: 0.68,
-        ease: "power3.inOut",
-      }, glideStartTime);
-
-      // Fade out the play button and bottom text overlay on the moving card as it docks
-      if (cloneOverlays.length > 0) {
-        masterTl.to(cloneOverlays, {
-          opacity: 0,
-          duration: 0.38,
-          ease: "power2.out",
-        }, glideStartTime + 0.08);
-      }
-
-      // ── Step 3: "and jab ye side ho tb text screen p ayee animatically" (Modal & text cascade) ──
-      // Modal shell appears around the stage
-      masterTl.to(modalShell, {
-        opacity: 1,
-        scale: 1,
-        duration: 0.52,
-        ease: "power2.out",
-      }, glideStartTime + 0.10);
-
-      // Stagger in text items clearly and elegantly
-      const textStart = glideStartTime + 0.22;
-
-      masterTl.to([indexEl, pillEl], {
-        opacity: 1,
-        x: 0,
-        duration: 0.44,
-        stagger: 0.08,
-        ease: "power2.out",
-      }, textStart);
-
-      masterTl.to(titleRow, {
-        opacity: 1,
-        x: 0,
-        duration: 0.48,
-        ease: "power2.out",
-      }, textStart + 0.10);
-
-      masterTl.to(divider, {
-        opacity: 1,
-        scaleX: 1,
-        duration: 0.46,
-        ease: "power2.out",
-      }, textStart + 0.18);
-
-      masterTl.to(controlsRow, {
-        opacity: 1,
-        y: 0,
-        duration: 0.42,
-        ease: "power2.out",
-      }, textStart + 0.24);
-
-      masterTl.to(closeBtn, {
-        opacity: 1,
-        scale: 1,
-        duration: 0.38,
-        ease: "back.out(1.5)",
-      }, textStart + 0.28);
-
-      // ── Step 4: Seamless handoff to real live modal with reel playing ──
-      // (Handled automatically in masterTl.onComplete)
     },
-    [allReels, openModal]
+    [allReels, openModal, getCatLabel]
   );
 
   const navigateModal = useCallback((dir) => {
@@ -845,9 +480,6 @@ export default function ReelShowcase() {
   }, [activeReelIndex, allReels]);
 
   const closeModal = useCallback(() => {
-    if (iframeRef.current) {
-      try { iframeRef.current.contentWindow?.postMessage('{"action":"pause"}', "*"); } catch {}
-    }
     setModalOpen(false);
     setActiveReel(null);
     document.documentElement.style.overflow = "";
@@ -937,14 +569,20 @@ export default function ReelShowcase() {
       <div style={{ maxWidth: 1100, margin: "0 auto", position: "relative", zIndex: 10, marginBottom: "clamp(24px, 3vw, 36px)" }}>
         {isMobile ? (
           <FilmBendStrip
-            reels={FEATURED_REELS}
-            onOpen={(reel) => openModal(reel, FEATURED_REELS.findIndex((r) => r.id === reel.id))}
+            reels={allReels}
+            onOpen={(reel, cardEl) =>
+              expandCardAndOpenModal(
+                cardEl,
+                reel,
+                allReels.findIndex((r) => r.id === reel.id)
+              )
+            }
             isMobile={true}
             onSeeMore="/works"
           />
         ) : (
           <>
-            <ReelCoverflow reels={FEATURED_REELS} onOpen={expandCardAndOpenModal} getCatLabel={getCatLabel} />
+            <ReelCoverflow reels={allReels} onOpen={expandCardAndOpenModal} getCatLabel={getCatLabel} />
             {/* Desktop drag / swipe hint */}
             <div style={{
               display: "flex", alignItems: "center", justifyContent: "center",
@@ -987,292 +625,16 @@ export default function ReelShowcase() {
         </div>
       )}
 
-      {/* ── Modal (Portaled directly to document.body to ensure it renders above all page sections) ── */}
-      {modalOpen && activeReel && mounted && typeof document !== "undefined" && createPortal(
-        <div
-          onClick={closeModal}
-          style={{
-            position: "fixed", inset: 0, zIndex: 999999,
-            background: isMobile
-              ? "rgba(15, 3, 5, 0.78)"
-              : "rgba(15, 3, 5, 0.78)",
-            backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)",
-            display: "flex", alignItems: "center", justifyContent: "center",
-            padding: isMobile ? "8px 12px" : "clamp(20px, 4vw, 48px)",
-            touchAction: "none",
-          }}
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Playing: ${activeReel.title}`}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: isMobile ? 0 : 44,
-              width: "100%",
-              maxWidth: isMobile ? "min(340px, 88vw)" : 880,
-              maxHeight: isMobile ? "calc(100svh - 20px)" : "90vh",
-              flexDirection: isMobile ? "column" : "row",
-              overflow: "hidden",
-              background: isMobile
-                ? "linear-gradient(180deg, rgba(20, 4, 6, 0.35) 0%, rgba(20, 4, 6, 0.55) 100%), url('/workbg.webp') center / cover no-repeat, #2A080A"
-                : "linear-gradient(160deg, rgba(26, 5, 7, 0.45) 0%, rgba(26, 5, 7, 0.65) 100%), url('/workbg.webp') center / cover no-repeat, #2A080A",
-              backdropFilter: "blur(15px)", WebkitBackdropFilter: "blur(15px)",
-              borderRadius: isMobile ? 18 : 24,
-              border: "1.5px solid rgba(212,184,150,0.15)",
-              boxShadow: "0 35px 90px rgba(0,0,0,0.8), 0 0 0 1px rgba(212,184,150,0.1)",
-              position: "relative",
-              padding: isMobile ? 0 : "36px 40px",
-            }}
-          >
-            {/* Desktop Top Right Close Button */}
-            {!isMobile && (
-              <button
-                onClick={closeModal}
-                aria-label="Close modal"
-                style={{
-                  position: "absolute",
-                  top: 20,
-                  right: 20,
-                  zIndex: 50,
-                  width: 38,
-                  height: 38,
-                  borderRadius: "50%",
-                  background: "rgba(212,184,150,0.08)",
-                  border: "1px solid rgba(212,184,150,0.22)",
-                  color: "var(--brand-cream)",
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  transition: "all 0.25s ease",
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.background = "rgba(212,184,150,0.2)";
-                  e.currentTarget.style.transform = "scale(1.06)";
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.background = "rgba(212,184,150,0.08)";
-                  e.currentTarget.style.transform = "scale(1)";
-                }}
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                  <path d="M18 6L6 18M6 6l12 12" />
-                </svg>
-              </button>
-            )}
-
-            {/* Mobile Top Bar */}
-            {isMobile && (
-              <div style={{
-                width: "100%",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                padding: "8px 12px 6px",
-                borderBottom: "1px solid rgba(212,184,150,0.15)",
-                background: "linear-gradient(180deg, rgba(20, 4, 6, 0.4) 0%, transparent 100%)",
-                zIndex: 20,
-              }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <span style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.2em", color: "var(--brand-gold)", textTransform: "uppercase", textShadow: "0 1px 3px rgba(0,0,0,0.7)" }}>
-                    {getCatLabel(activeReel.category)}
-                  </span>
-                  <span style={{ color: "rgba(212,184,150,0.4)", fontSize: 9 }}>•</span>
-                  <span style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "rgba(212,184,150,0.8)", letterSpacing: "0.1em", textShadow: "0 1px 3px rgba(0,0,0,0.7)" }}>
-                    {String(activeReelIndex + 1).padStart(2, "0")}/{String(allReels.length).padStart(2, "0")}
-                  </span>
-                </div>
-                <button
-                  onClick={closeModal}
-                  aria-label="Close modal"
-                  style={{
-                    width: 28, height: 28, borderRadius: "50%",
-                    background: "rgba(212,184,150,0.15)",
-                    border: "1px solid rgba(212,184,150,0.35)",
-                    color: "var(--brand-cream)",
-                    cursor: "pointer",
-                    display: "flex", alignItems: "center", justifyContent: "center",
-                  }}
-                >
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}>
-                    <path d="M18 6L6 18M6 6l12 12" />
-                  </svg>
-                </button>
-              </div>
-            )}
-
-            {/* Iframe panel */}
-            <div style={{
-              position: "relative", flexShrink: 0, zIndex: 10,
-              width: isMobile ? "100%" : "min(360px, 38vw)",
-              height: "auto",
-              aspectRatio: "9/16",
-              maxHeight: isMobile ? "68svh" : "80vh",
-              borderRadius: isMobile ? 0 : 16, overflow: "hidden",
-              background: "transparent",
-              display: "flex", justifyContent: "center", alignItems: "center",
-              border: isMobile ? "none" : "1px solid rgba(212,184,150,0.2)",
-              boxShadow: isMobile ? "none" : "0 24px 60px rgba(0,0,0,0.75)",
-            }}>
-              <div style={{
-                width: "100%",
-                height: "100%",
-                aspectRatio: "9/16",
-                position: "relative",
-                background: "transparent",
-              }}>
-                <iframe
-                  ref={iframeRef}
-                  key={activeReel.id}
-                  src={getEmbedUrl(activeReel.embedUrl)}
-                  title={activeReel.title}
-                  style={{ width: "100%", height: "100%", border: "none", position: "absolute", inset: 0 }}
-                  allow="autoplay; encrypted-media; picture-in-picture"
-                  allowFullScreen scrolling="no"
-                />
-              </div>
-            </div>
-
-            {/* Info panel */}
-            <div style={{
-              flex: 1, minWidth: 0, display: "flex", flexDirection: "column",
-              padding: isMobile ? "8px 14px 10px" : 0,
-              width: "100%", position: "relative", zIndex: 10,
-              background: isMobile ? "linear-gradient(0deg, rgba(20, 4, 6, 0.5) 0%, transparent 100%)" : "transparent",
-            }}>
-
-              {!isMobile && (
-                <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.3em", color: "rgba(212,184,150,0.4)", marginBottom: 20, textTransform: "uppercase" }}>
-                  {String(activeReelIndex + 1).padStart(2, "0")} / {String(allReels.length).padStart(2, "0")}
-                </div>
-              )}
-
-              {!isMobile && (
-                <div style={{ display: "inline-flex", alignItems: "center", gap: 8, marginBottom: 16, padding: "5px 14px", background: "rgba(212,184,150,0.07)", border: "1px solid rgba(212,184,150,0.18)", borderRadius: 100, alignSelf: "flex-start" }}>
-                  <div style={{ width: 5, height: 5, borderRadius: "50%", background: "var(--brand-gold)" }} />
-                  <span style={{ fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--brand-gold)" }}>
-                    {getCatLabel(activeReel.category)}
-                  </span>
-                </div>
-              )}
-
-              {/* Title & Duration Row */}
-              <div style={{
-                display: "flex",
-                alignItems: isMobile ? "center" : "flex-start",
-                justifyContent: isMobile ? "space-between" : "flex-start",
-                gap: 12,
-                marginBottom: isMobile ? 8 : 20,
-              }}>
-                <h2 style={{
-                  fontFamily: "'Playfair Display', Georgia, serif",
-                  fontSize: isMobile ? 15 : "clamp(28px, 3.5vw, 42px)",
-                  fontWeight: isMobile ? 600 : 400,
-                  fontStyle: "italic",
-                  color: "var(--brand-cream)",
-                  textShadow: "0 1px 4px rgba(0,0,0,0.6)",
-                  lineHeight: 1.2,
-                  letterSpacing: "-0.01em",
-                  margin: 0,
-                  whiteSpace: isMobile ? "nowrap" : "normal",
-                  overflow: isMobile ? "hidden" : "visible",
-                  textOverflow: isMobile ? "ellipsis" : "clip",
-                  flex: 1,
-                }}>
-                  {activeReel.title}
-                </h2>
-                <div style={{
-                  fontFamily: "var(--font-mono)",
-                  fontSize: isMobile ? 10 : 14,
-                  color: "var(--brand-gold)",
-                  textShadow: "0 1px 4px rgba(0,0,0,0.6)",
-                  fontWeight: 600,
-                  letterSpacing: "0.05em",
-                  flexShrink: 0,
-                }}>
-                  {activeReel.duration}
-                </div>
-              </div>
-
-              {!isMobile && (
-                <div style={{ width: "100%", height: 1, background: "rgba(212,184,150,0.1)", marginBottom: 28 }} />
-              )}
-
-              {/* Controls Buttons */}
-              <div style={{ display: "flex", gap: 8, width: "100%", justifyContent: "space-between" }}>
-                <button
-                  onClick={() => navigateModal(-1)}
-                  style={{
-                    flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
-                    padding: isMobile ? "7px 12px" : "12px 24px",
-                    background: "rgba(212,184,150,0.08)",
-                    border: "1px solid rgba(212,184,150,0.22)",
-                    color: "var(--brand-cream)",
-                    fontFamily: "var(--font-mono)",
-                    fontSize: 10,
-                    letterSpacing: "0.15em",
-                    textTransform: "uppercase",
-                    cursor: "pointer",
-                    borderRadius: 4,
-                    transition: "all 0.25s ease",
-                  }}
-                  onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(212,184,150,0.16)"; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.background = "rgba(212,184,150,0.08)"; }}
-                >
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M19 12H5M12 19l-7-7 7-7" /></svg>
-                  Prev
-                </button>
-                <button
-                  onClick={() => navigateModal(1)}
-                  style={{
-                    flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
-                    padding: isMobile ? "7px 12px" : "12px 24px",
-                    background: "rgba(212,184,150,0.08)",
-                    border: "1px solid rgba(212,184,150,0.22)",
-                    color: "var(--brand-cream)",
-                    fontFamily: "var(--font-mono)",
-                    fontSize: 10,
-                    letterSpacing: "0.15em",
-                    textTransform: "uppercase",
-                    cursor: "pointer",
-                    borderRadius: 4,
-                    transition: "all 0.25s ease",
-                  }}
-                  onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(212,184,150,0.16)"; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.background = "rgba(212,184,150,0.08)"; }}
-                >
-                  Next
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M5 12h14M12 5l7 7-7 7" /></svg>
-                </button>
-              </div>
-
-              <a
-                href={activeReel.embedUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{
-                  marginTop: isMobile ? 6 : 20,
-                  color: "rgba(212,184,150,0.45)",
-                  fontSize: isMobile ? 9 : 11,
-                  fontFamily: "var(--font-body)",
-                  textDecoration: "none",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: isMobile ? "center" : "flex-start",
-                  gap: 5,
-                }}
-              >
-                View on Instagram
-                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3" /></svg>
-              </a>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
+      <ReelVideoModal
+        isOpen={modalOpen}
+        reel={activeReel}
+        reelsList={allReels}
+        activeIndex={activeReelIndex}
+        categoryLabel={activeReel ? getCatLabel(activeReel.category) : ""}
+        isMobile={isMobile}
+        onClose={closeModal}
+        onNavigate={navigateModal}
+      />
     </section>
   );
 }
