@@ -68,11 +68,11 @@ const videoListSchema = {
     "@type": "VideoObject",
     position: index + 1,
     name: `${reel.title} — ${reel.couple} Wedding Reel`,
-    description: `Cinematic ${reel.category} wedding reel capturing ${reel.couple} in ${reel.location}, filmed and edited by Shaadi Pitara.`,
+    description: `Cinematic ${reel.category} wedding reel capturing ${reel.couple} in ${reel.location || "India"}, filmed and edited by Shaadi Pitara.`,
     thumbnailUrl: reel.poster.startsWith("http")
       ? reel.poster
       : `https://www.shaadipitara.in${reel.poster}`,
-    uploadDate: "2024-01-01T00:00:00+05:30",
+    uploadDate: `${reel.year || "2026"}-01-01T00:00:00+05:30`,
     duration: toIsoDuration(reel.duration),
     embedUrl: reel.embedUrl,
     creator: {
