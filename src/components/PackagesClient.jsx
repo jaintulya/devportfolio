@@ -6,6 +6,13 @@ import Image from "next/image";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import ReelVideoModal from "@/components/ReelVideoModal";
+import { lenisRef } from "@/components/SmoothScroll";
+import {
+  ROTATION_ANCHOR_MS,
+  getPackagePreviewReel,
+  getPackagesEpoch,
+} from "@/lib/reelData";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -668,7 +675,52 @@ function RenderAlwaysIcon({ name }) {
   }
 }
 
+const INITIAL_PACKAGE_REEL = getPackagePreviewReel(ROTATION_ANCHOR_MS, 0);
+
 function AlwaysIncludedSection() {
+  const [previewReel, setPreviewReel] = useState(INITIAL_PACKAGE_REEL);
+  const [reelModalOpen, setReelModalOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    setPreviewReel(getPackagePreviewReel(Date.now(), getPackagesEpoch()));
+    const onResize = () => setIsMobile(window.innerWidth < 768);
+    onResize();
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  const openPreviewModal = useCallback(() => {
+    setReelModalOpen(true);
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    document.body.style.touchAction = "none";
+    document.body.classList.add("hide-navbar");
+    if (typeof window !== "undefined") window.__lenis?.stop();
+    lenisRef.current?.stop();
+  }, []);
+
+  const closePreviewModal = useCallback(() => {
+    setReelModalOpen(false);
+    document.documentElement.style.overflow = "";
+    document.body.style.overflow = "";
+    document.body.style.touchAction = "";
+    document.body.classList.remove("hide-navbar");
+    if (typeof window !== "undefined") window.__lenis?.start();
+    lenisRef.current?.start();
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      document.documentElement.style.overflow = "";
+      document.body.style.overflow = "";
+      document.body.style.touchAction = "";
+      document.body.classList.remove("hide-navbar");
+      if (typeof window !== "undefined") window.__lenis?.start();
+      lenisRef.current?.start();
+    };
+  }, []);
+
   return (
     <section
       style={{
@@ -753,13 +805,31 @@ function AlwaysIncludedSection() {
                       </p>
                     </div>
 
-                    {/* Right side: Sleek 9:16 vertical smartphone frame mockup */}
-                    <div className="vertical-phone-mockup-wrap" aria-hidden="true">
+                    {/* Right side: Clickable 9:16 vertical reel preview rotating across categories every 3 days */}
+                    <button
+                      type="button"
+                      onClick={openPreviewModal}
+                      aria-label={`Watch sample vertical reel: ${previewReel.title}`}
+                      className="vertical-phone-mockup-wrap"
+                      style={{
+                        background: "none",
+                        border: "none",
+                        padding: 0,
+                        cursor: "pointer",
+                        transition: "transform 0.28s cubic-bezier(0.23, 1, 0.32, 1)",
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.transform = "scale(1.05)";
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.transform = "scale(1)";
+                      }}
+                    >
                       <div className="vertical-phone-frame">
                         <div className="phone-screen-inner">
                           <img
-                            src="https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&w=400&q=80"
-                            alt="Vertical Reel"
+                            src={previewReel.poster}
+                            alt={`${previewReel.title} — Vertical Wedding Reel Preview`}
                             className="phone-screen-img"
                           />
                           <div className="phone-screen-overlay">
@@ -776,7 +846,7 @@ function AlwaysIncludedSection() {
                           </div>
                         </div>
                       </div>
-                    </div>
+                    </button>
                   </div>
                 </div>
               );
@@ -918,6 +988,14 @@ function AlwaysIncludedSection() {
           </Link>
         </div>
       </div>
+
+      <ReelVideoModal
+        isOpen={reelModalOpen}
+        reel={previewReel}
+        isMobile={isMobile}
+        minimalOnly={true}
+        onClose={closePreviewModal}
+      />
     </section>
   );
 }
