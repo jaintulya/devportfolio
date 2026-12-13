@@ -296,7 +296,7 @@
   display: flex;
   align-items: baseline;
   gap: 0.25em;
-  margin: clamp(10px, 1.5vh, 18px) 0 0 0;
+  margin: clamp(10px, 1.5vh, 18px) 0 clamp(14px, 1.8vh, 22px) 0;
   white-space: nowrap;
   opacity: 0;
   transform: translateY(20px);
@@ -310,6 +310,11 @@
   letter-spacing: 0.012em;
   color: #fff2de;
   text-shadow: 0 2px 14px rgba(18, 0, 4, 0.92), 0 1px 3px rgba(18, 0, 4, 0.95);
+}
+
+.sp-hero-yours-wrap {
+  position: relative;
+  display: inline-block;
 }
 
 .sp-hero-yours {
@@ -326,12 +331,16 @@
 }
 
 .sp-hero-flourish {
+  position: absolute;
+  left: 34%;
+  top: calc(100% - 2px);
   display: block;
-  width: clamp(150px, 18.5vw, 265px);
+  width: 72%;
   height: 20px;
-  margin: -2px 0 0 clamp(142px, 17.5vw, 260px);
+  margin: 0;
   overflow: visible;
   opacity: 0;
+  pointer-events: none;
 }
 
 .sp-hero-flourish path {
@@ -417,9 +426,6 @@
   }
   .sp-hero-yours {
     font-size: clamp(72px, 9vw, 108px);
-  }
-  .sp-hero-flourish {
-    margin-left: clamp(114px, 15vw, 195px);
   }
 }
 
@@ -516,7 +522,7 @@
   }
   .sp-hero-closing {
     justify-content: center;
-    margin: 6px 0 0;
+    margin: 6px 0 14px;
     gap: 0.2em;
   }
   .sp-hero-we-tell {
@@ -527,10 +533,7 @@
     padding-right: 0.14em;
   }
   .sp-hero-flourish {
-    width: clamp(132px, 35vw, 208px);
     height: 15px;
-    margin: -1px auto 0;
-    transform: translateX(18px);
   }
 }
 
@@ -565,7 +568,6 @@
     font-size: 76px;
   }
   .sp-hero-flourish {
-    width: 120px;
     height: 13px;
   }
 }

@@ -582,11 +582,13 @@ export default function HeroSection({ active = true }) {
         <p className="sp-hero-manifesto">We don&apos;t just film weddings.</p>
         <p className="sp-hero-closing">
           <span className="sp-hero-we-tell">We tell</span>
-          <span className="sp-hero-yours">yours.</span>
+          <span className="sp-hero-yours-wrap">
+            <span className="sp-hero-yours">yours.</span>
+            <svg className="sp-hero-flourish" viewBox="0 0 260 20" aria-hidden="true">
+              <path d="M2 13C45 4 70 5 102 11C130 16 151 17 169 8C181 2 193 2 202 8C213 17 227 16 258 3" />
+            </svg>
+          </span>
         </p>
-        <svg className="sp-hero-flourish" viewBox="0 0 260 20" aria-hidden="true">
-          <path d="M2 13C45 4 70 5 102 11C130 16 151 17 169 8C181 2 193 2 202 8C213 17 227 16 258 3" />
-        </svg>
       </div>
     </section>
   );
