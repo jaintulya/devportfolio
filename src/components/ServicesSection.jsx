@@ -126,7 +126,7 @@ export default function ServicesSection() {
         </div>
 
         {/* Responsive styling: Mobile retains 2-col ivory layout; Web size has 3 cols x 2 rows with maroon background & beige luxury cards */}
-        <style>{`
+        <style dangerouslySetInnerHTML={{ __html: `
           /* Default / Mobile (Ivory Background) */
           .services-section-wrapper {
             background: var(--brand-ivory);
@@ -334,7 +334,7 @@ export default function ServicesSection() {
               transform: translateY(-2px);
             }
           }
-        `}</style>
+        ` }} />
 
         <div className="services-grid">
           {services.map((svc, i) => (

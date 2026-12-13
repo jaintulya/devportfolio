@@ -24,13 +24,17 @@ export default function ReelVideoModal({
   minimalOnly = false,
   onClose,
   onNavigate,
+  onSelectIndex,
 }) {
   const videoRef = useRef(null);
+  const playerBoxRef = useRef(null);
+  const thumbRefs = useRef([]);
   const wantsMutedRef = useRef(false);
 
   const [mounted, setMounted] = useState(false);
   const [isPlaying, setIsPlaying] = useState(true);
   const [isMuted, setIsMuted] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [isBuffering, setIsBuffering] = useState(true);
   const [needsSoundTap, setNeedsSoundTap] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -128,6 +132,72 @@ export default function ReelVideoModal({
     if (!nextMuted) setNeedsSoundTap(false);
   }, []);
 
+  const toggleFullscreen = useCallback(async (e) => {
+    if (e) e.stopPropagation();
+    const box = playerBoxRef.current;
+    const vid = videoRef.current;
+    const fsEl =
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.mozFullScreenElement ||
+      document.msFullscreenElement;
+
+    try {
+      if (fsEl) {
+        if (document.exitFullscreen) {
+          await document.exitFullscreen();
+        } else if (document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        }
+        return;
+      }
+      if (box?.requestFullscreen) {
+        await box.requestFullscreen();
+      } else if (box?.webkitRequestFullscreen) {
+        box.webkitRequestFullscreen();
+      } else if (vid?.webkitEnterFullscreen) {
+        vid.webkitEnterFullscreen();
+      } else if (vid?.requestFullscreen) {
+        await vid.requestFullscreen();
+      }
+    } catch {
+      if (vid?.webkitEnterFullscreen) {
+        try {
+          vid.webkitEnterFullscreen();
+        } catch {}
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setIsFullscreen(false);
+      return;
+    }
+    const vid = videoRef.current;
+    const syncFs = () => {
+      const fsEl =
+        document.fullscreenElement ||
+        document.webkitFullscreenElement ||
+        document.mozFullScreenElement ||
+        document.msFullscreenElement;
+      const iosFs = Boolean(vid?.webkitDisplayingFullscreen);
+      setIsFullscreen(Boolean(fsEl || iosFs));
+    };
+    const onWebkitEnd = () => setIsFullscreen(false);
+
+    document.addEventListener("fullscreenchange", syncFs);
+    document.addEventListener("webkitfullscreenchange", syncFs);
+    vid?.addEventListener?.("webkitbeginfullscreen", syncFs);
+    vid?.addEventListener?.("webkitendfullscreen", onWebkitEnd);
+    return () => {
+      document.removeEventListener("fullscreenchange", syncFs);
+      document.removeEventListener("webkitfullscreenchange", syncFs);
+      vid?.removeEventListener?.("webkitbeginfullscreen", syncFs);
+      vid?.removeEventListener?.("webkitendfullscreen", onWebkitEnd);
+    };
+  }, [isOpen, reel?.id]);
+
   const handleSeek = useCallback((e) => {
     e.stopPropagation();
     const vid = videoRef.current;
@@ -147,13 +217,28 @@ export default function ReelVideoModal({
       } else if (e.key === "m" || e.key === "M") {
         e.preventDefault();
         toggleMute();
+      } else if (e.key === "f" || e.key === "F") {
+        e.preventDefault();
+        toggleFullscreen();
       } else if (e.key === "Escape" && minimalOnly) {
         onClose?.();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [isOpen, togglePlay, toggleMute, minimalOnly, onClose]);
+  }, [isOpen, togglePlay, toggleMute, toggleFullscreen, minimalOnly, onClose]);
+
+  useEffect(() => {
+    if (!isOpen || isMobile || minimalOnly) return;
+    const activeThumb = thumbRefs.current[activeIndex];
+    if (activeThumb) {
+      activeThumb.scrollIntoView({
+        behavior: "smooth",
+        inline: "center",
+        block: "nearest",
+      });
+    }
+  }, [isOpen, activeIndex, isMobile, minimalOnly, reel?.id]);
 
   if (!mounted || !isOpen || !reel || typeof document === "undefined") {
     return null;
@@ -166,6 +251,12 @@ export default function ReelVideoModal({
   const is16x9 = reel.aspect === "16:9";
   const is4x5 = reel.aspect === "4:5";
   const description = (reel.description || "").trim();
+  const titleWords = String(reel.title || "").trim().split(/\s+/).filter(Boolean);
+  const titleLead = titleWords.length > 1 ? titleWords.slice(0, -1).join(" ") : "";
+  const titleAccent = titleWords.length > 0 ? titleWords[titleWords.length - 1] : reel.title;
+  const accentMatch = String(titleAccent || "").match(/^([A-Za-z])(.*)$/);
+  const accentSwashCap = accentMatch ? accentMatch[1] : "";
+  const accentRest = accentMatch ? accentMatch[2] : titleAccent;
   const igHref =
     reel.embedUrl || "https://www.instagram.com/shaadi.pitara/";
 
@@ -370,7 +461,7 @@ export default function ReelVideoModal({
         </button>
       )}
 
-      {/* Custom HUD bar: Play/Pause | Scrubber | Mute/Unmute (NO download) */}
+      {/* Custom HUD bar: Play/Pause | Scrubber | Mute/Unmute | Fullscreen (NO download) */}
       <div
         onClick={(e) => e.stopPropagation()}
         style={{
@@ -384,7 +475,7 @@ export default function ReelVideoModal({
             "linear-gradient(0deg, rgba(10, 2, 3, 0.88) 0%, rgba(10, 2, 3, 0.45) 60%, transparent 100%)",
           display: "flex",
           alignItems: "center",
-          gap: 8,
+          gap: isMobile ? 9 : 8,
         }}
       >
         <button
@@ -392,8 +483,8 @@ export default function ReelVideoModal({
           onClick={togglePlay}
           aria-label={isPlaying ? "Pause" : "Play"}
           style={{
-            width: 26,
-            height: 26,
+            width: isMobile ? 28 : 26,
+            height: isMobile ? 28 : 26,
             borderRadius: "50%",
             background: "rgba(212,184,150,0.14)",
             border: "1px solid rgba(212,184,150,0.3)",
@@ -458,8 +549,8 @@ export default function ReelVideoModal({
           onClick={toggleMute}
           aria-label={isMuted ? "Unmute sound" : "Mute sound"}
           style={{
-            width: 26,
-            height: 26,
+            width: isMobile ? 28 : 26,
+            height: isMobile ? 28 : 26,
             borderRadius: "50%",
             background: isMuted
               ? "rgba(212,184,150,0.12)"
@@ -484,6 +575,37 @@ export default function ReelVideoModal({
               <path d="M11 5L6 9H2v6h4l5 4V5z" />
               <path d="M15.54 8.46a5 5 0 010 7.07" />
               <path d="M19.07 4.93a10 10 0 010 14.14" />
+            </svg>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={toggleFullscreen}
+          aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+          style={{
+            width: isMobile ? 28 : 26,
+            height: isMobile ? 28 : 26,
+            borderRadius: "50%",
+            background: isFullscreen
+              ? "rgba(212,184,150,0.26)"
+              : "rgba(212,184,150,0.14)",
+            border: "1px solid rgba(212,184,150,0.34)",
+            color: isFullscreen ? "var(--brand-gold)" : "var(--brand-cream)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            cursor: "pointer",
+            flexShrink: 0,
+          }}
+        >
+          {isFullscreen ? (
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M8 3v3a2 2 0 01-2 2H3m18 0h-3a2 2 0 01-2-2V3m0 18v-3a2 2 0 012-2h3M3 16h3a2 2 0 012 2v3" />
+            </svg>
+          ) : (
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3" />
             </svg>
           )}
         </button>
@@ -539,9 +661,9 @@ export default function ReelVideoModal({
               <path d="M18 6L6 18M6 6l12 12" />
             </svg>
           </button>
-          <div style={videoBoxStyle}>{renderVideoInner()}</div>
+          <div ref={playerBoxRef} className="sp-video-shell" style={videoBoxStyle}>{renderVideoInner()}</div>
         </div>
-        <style>{`@keyframes spModalSpin { to { transform: rotate(360deg); } }`}</style>
+        <style dangerouslySetInnerHTML={{ __html: `@keyframes spModalSpin { to { transform: rotate(360deg); } } .sp-video-shell:fullscreen, .sp-video-shell:-webkit-full-screen { width: 100vw !important; height: 100vh !important; max-width: 100vw !important; max-height: 100vh !important; border-radius: 0 !important; border: none !important; background: #000 !important; } .sp-video-shell:fullscreen video, .sp-video-shell:-webkit-full-screen video { object-fit: contain !important; width: 100% !important; height: 100% !important; }` }} />
       </div>,
       document.body
     );
@@ -754,10 +876,10 @@ export default function ReelVideoModal({
                   </svg>
                 </button>
               ))}
-            <div style={videoBoxStyle}>{renderVideoInner()}</div>
+            <div ref={playerBoxRef} className="sp-video-shell" style={videoBoxStyle}>{renderVideoInner()}</div>
           </div>
         ) : (
-          <div style={videoBoxStyle}>{renderVideoInner()}</div>
+          <div ref={playerBoxRef} className="sp-video-shell" style={videoBoxStyle}>{renderVideoInner()}</div>
         )}
 
         {/* Info & Editorial Description + Tagged Handles */}
@@ -853,33 +975,95 @@ export default function ReelVideoModal({
             </div>
           )}
 
-          {/* Title (NO duration, NO redundant couple/India subtitle) */}
+          {/* High-contrast editorial Didone italic typography with native OpenType swash capitals */}
           <h2
+            className="sp-reel-title"
             style={{
-              fontFamily: "'Playfair Display', Georgia, serif",
-              fontSize: isMobile ? 16.5 : "clamp(24px, 3vw, 34px)",
-              fontWeight: isMobile ? 500 : 400,
+              fontFamily: "'Bodoni Moda', 'SP Display Swash', Georgia, serif",
+              fontOpticalSizing: "auto",
               fontStyle: "italic",
               color: "var(--brand-cream)",
-              textShadow: "0 1px 4px rgba(0,0,0,0.5)",
-              lineHeight: 1.18,
-              letterSpacing: "-0.01em",
-              margin: isMobile ? "0 0 3px" : "0 0 14px",
-              whiteSpace: isMobile ? "nowrap" : "normal",
-              overflow: isMobile ? "hidden" : "visible",
-              textOverflow: isMobile ? "ellipsis" : "clip",
+              textShadow: "0 2px 10px rgba(0,0,0,0.45)",
+              margin: isMobile ? "0 0 4px" : "0 0 12px",
+              position: "relative",
+              maxWidth: "100%",
+              ...(isMobile
+                ? {
+                  fontSize: String(reel.title || "").length > 21
+                    ? "clamp(16px, 4.3vw, 19px)"
+                    : "clamp(18.5px, 5.1vw, 22px)",
+                  fontWeight: 500,
+                  lineHeight: 1.12,
+                  letterSpacing: "-0.02em",
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                }
+                : {
+                  fontWeight: 400,
+                  lineHeight: 1.0,
+                  letterSpacing: "-0.02em",
+                }),
             }}
           >
-            {reel.title}
+            {isMobile ? (
+              <span style={{ display: "inline" }}>
+                {titleLead && <span style={{ fontWeight: 400 }}>{titleLead} </span>}
+                <span style={{ fontWeight: 500 }}>
+                  {accentSwashCap && (
+                    <span className="sp-swash-cap">{accentSwashCap}</span>
+                  )}
+                  {accentRest}
+                </span>
+              </span>
+            ) : (
+              <>
+                {titleLead && (
+                  <span
+                    style={{
+                      display: "block",
+                      fontSize: "clamp(26px, 2.6vw, 34px)",
+                      fontWeight: 400,
+                      lineHeight: 1.06,
+                    }}
+                  >
+                    {titleLead}
+                  </span>
+                )}
+                <span
+                  style={{
+                    display: "inline-block",
+                    fontSize: "clamp(35px, 3.6vw, 46px)",
+                    fontWeight: 500,
+                    lineHeight: 1.0,
+                  }}
+                >
+                  {accentSwashCap && (
+                    <span className="sp-swash-cap">{accentSwashCap}</span>
+                  )}
+                  {accentRest}
+                </span>
+              </>
+            )}
           </h2>
 
-          {!isMobile && (
+          {isMobile ? (
+            <div
+              style={{
+                width: 24,
+                height: 1.5,
+                background: "rgba(246, 229, 203, 0.72)",
+                marginBottom: 6,
+                borderRadius: 2,
+              }}
+            />
+          ) : (
             <div
               style={{
                 width: "100%",
                 height: 1,
                 background: "rgba(212,184,150,0.12)",
-                marginBottom: 14,
+                marginBottom: 12,
               }}
             />
           )}
@@ -889,12 +1073,12 @@ export default function ReelVideoModal({
             <div
               className="sp-caption-scroll"
               style={{
-                maxHeight: isMobile ? 52 : 165,
+                maxHeight: isMobile ? 48 : 126,
                 overflowY: "auto",
                 touchAction: "pan-y",
                 WebkitOverflowScrolling: "touch",
                 paddingRight: 4,
-                marginBottom: isMobile ? 8 : 20,
+                marginBottom: isMobile ? 7 : 16,
               }}
             >
               <p
@@ -911,7 +1095,7 @@ export default function ReelVideoModal({
             </div>
           )}
 
-          {/* Instagram CTA on Mobile (Prev/Next live beside the video) / Stacked controls on Desktop */}
+          {/* Instagram CTA on Mobile (Filled champagne pill) / Horizontal Reel Thumbnail Navigation + CTA on Desktop */}
           {isMobile ? (
             <a
               href={igHref}
@@ -919,12 +1103,13 @@ export default function ReelVideoModal({
               rel="noopener noreferrer"
               style={{
                 width: "100%",
-                padding: "8px 14px",
-                borderRadius: 4,
-                background: "rgba(212,184,150,0.12)",
-                border: "1px solid rgba(212,184,150,0.32)",
-                color: "var(--brand-gold)",
-                fontSize: 10,
+                padding: "9px 16px",
+                borderRadius: 9999,
+                background: "linear-gradient(135deg, #F6E5CB 0%, #EAD3B0 100%)",
+                border: "1px solid rgba(246,229,203,0.92)",
+                color: "#3A0B0E",
+                fontSize: 10.5,
+                fontWeight: 600,
                 fontFamily: "var(--font-mono)",
                 letterSpacing: "0.14em",
                 textTransform: "uppercase",
@@ -932,97 +1117,221 @@ export default function ReelVideoModal({
                 display: "inline-flex",
                 alignItems: "center",
                 justifyContent: "center",
-                gap: 7,
+                gap: 8,
                 whiteSpace: "nowrap",
+                boxShadow: "0 6px 20px rgba(0,0,0,0.34)",
               }}
             >
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" style={{ flexShrink: 0 }}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" style={{ flexShrink: 0 }}>
                 <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
                 <path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z" />
                 <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
               </svg>
               {reel.isStory ? "Follow @shaadi.pitara" : "Watch on Instagram"}
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} style={{ flexShrink: 0 }}>
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} style={{ flexShrink: 0 }}>
                 <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3" />
               </svg>
             </a>
           ) : (
             <>
-              <div style={{ display: "flex", gap: 8, width: "100%", justifyContent: "space-between" }}>
-                <button
-                  type="button"
-                  onClick={() => onNavigate(-1)}
+              {reelsList.length > 1 && (
+                <div
+                  aria-label="Reel carousel navigation"
                   style={{
-                    flex: 1,
                     display: "flex",
                     alignItems: "center",
-                    justifyContent: "center",
-                    gap: 6,
-                    padding: "11px 20px",
-                    background: "rgba(212,184,150,0.08)",
-                    border: "1px solid rgba(212,184,150,0.22)",
-                    color: "var(--brand-cream)",
-                    fontFamily: "var(--font-mono)",
-                    fontSize: 10,
-                    letterSpacing: "0.15em",
-                    textTransform: "uppercase",
-                    cursor: "pointer",
-                    borderRadius: 4,
-                    transition: "all 0.25s ease",
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.background = "rgba(212,184,150,0.18)";
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.background = "rgba(212,184,150,0.08)";
+                    gap: 10,
+                    width: "100%",
+                    marginBottom: 14,
                   }}
                 >
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                    <path d="M19 12H5M12 19l-7-7 7-7" />
-                  </svg>
-                  Prev
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigate(1)}
-                  style={{
-                    flex: 1,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: 6,
-                    padding: "11px 20px",
-                    background: "rgba(212,184,150,0.08)",
-                    border: "1px solid rgba(212,184,150,0.22)",
-                    color: "var(--brand-cream)",
-                    fontFamily: "var(--font-mono)",
-                    fontSize: 10,
-                    letterSpacing: "0.15em",
-                    textTransform: "uppercase",
-                    cursor: "pointer",
-                    borderRadius: 4,
-                    transition: "all 0.25s ease",
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.background = "rgba(212,184,150,0.18)";
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.background = "rgba(212,184,150,0.08)";
-                  }}
-                >
-                  Next
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                    <path d="M5 12h14M12 5l7 7-7 7" />
-                  </svg>
-                </button>
-              </div>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate(-1)}
+                    aria-label="Previous reel"
+                    style={{
+                      width: 34,
+                      height: 34,
+                      borderRadius: "50%",
+                      background: "rgba(212,184,150,0.08)",
+                      border: "1px solid rgba(212,184,150,0.26)",
+                      color: "var(--brand-cream)",
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      flexShrink: 0,
+                      transition: "all 0.22s ease",
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.background = "rgba(212,184,150,0.22)";
+                      e.currentTarget.style.borderColor = "rgba(212,184,150,0.6)";
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.background = "rgba(212,184,150,0.08)";
+                      e.currentTarget.style.borderColor = "rgba(212,184,150,0.26)";
+                    }}
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                      <path d="M19 12H5M12 19l-7-7 7-7" />
+                    </svg>
+                  </button>
+
+                  <div
+                    className="sp-thumb-strip"
+                    style={{
+                      flex: 1,
+                      minWidth: 0,
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 8,
+                      overflowX: "auto",
+                      padding: "4px 2px",
+                      scrollbarWidth: "none",
+                      msOverflowStyle: "none",
+                    }}
+                  >
+                    {reelsList.map((item, idx) => {
+                      const isActiveThumb = idx === safeIndex;
+                      return (
+                        <button
+                          key={item.id || idx}
+                          ref={(node) => {
+                            thumbRefs.current[idx] = node;
+                          }}
+                          type="button"
+                          onClick={() => {
+                            if (idx === safeIndex) return;
+                            if (onSelectIndex) {
+                              onSelectIndex(idx);
+                            } else {
+                              onNavigate?.(idx - safeIndex);
+                            }
+                          }}
+                          aria-label={`Play ${item.title}`}
+                          aria-current={isActiveThumb ? "true" : undefined}
+                          style={{
+                            position: "relative",
+                            width: 48,
+                            height: 60,
+                            borderRadius: 8,
+                            overflow: "hidden",
+                            padding: 0,
+                            flexShrink: 0,
+                            cursor: "pointer",
+                            background: "#160406",
+                            border: isActiveThumb
+                              ? "1.5px solid #F6E5CB"
+                              : "1px solid rgba(212,184,150,0.22)",
+                            boxShadow: isActiveThumb
+                              ? "0 0 0 1px rgba(246,229,203,0.45), 0 8px 18px rgba(0,0,0,0.55)"
+                              : "none",
+                            opacity: isActiveThumb ? 1 : 0.72,
+                            transform: isActiveThumb ? "translateY(-1px)" : "none",
+                            transition: "all 0.22s ease",
+                          }}
+                          onMouseEnter={(e) => {
+                            if (!isActiveThumb) {
+                              e.currentTarget.style.opacity = "0.95";
+                              e.currentTarget.style.borderColor = "rgba(212,184,150,0.52)";
+                            }
+                          }}
+                          onMouseLeave={(e) => {
+                            if (!isActiveThumb) {
+                              e.currentTarget.style.opacity = "0.72";
+                              e.currentTarget.style.borderColor = "rgba(212,184,150,0.22)";
+                            }
+                          }}
+                        >
+                          <img
+                            src={item.poster}
+                            alt={item.title}
+                            loading="lazy"
+                            decoding="async"
+                            style={{
+                              width: "100%",
+                              height: "100%",
+                              objectFit: "cover",
+                              display: "block",
+                              pointerEvents: "none",
+                            }}
+                          />
+                          {isActiveThumb && (
+                            <span
+                              aria-hidden="true"
+                              style={{
+                                position: "absolute",
+                                inset: 0,
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                background: "rgba(26,5,7,0.28)",
+                              }}
+                            >
+                              <span
+                                style={{
+                                  width: 20,
+                                  height: 20,
+                                  borderRadius: "50%",
+                                  background: "rgba(246,229,203,0.92)",
+                                  color: "#3A0B0E",
+                                  display: "flex",
+                                  alignItems: "center",
+                                  justifyContent: "center",
+                                  boxShadow: "0 2px 8px rgba(0,0,0,0.45)",
+                                }}
+                              >
+                                <svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor" style={{ marginLeft: 1 }}>
+                                  <polygon points="6 4 20 12 6 20 6 4" />
+                                </svg>
+                              </span>
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => onNavigate(1)}
+                    aria-label="Next reel"
+                    style={{
+                      width: 34,
+                      height: 34,
+                      borderRadius: "50%",
+                      background: "rgba(212,184,150,0.08)",
+                      border: "1px solid rgba(212,184,150,0.26)",
+                      color: "var(--brand-cream)",
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      flexShrink: 0,
+                      transition: "all 0.22s ease",
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.background = "rgba(212,184,150,0.22)";
+                      e.currentTarget.style.borderColor = "rgba(212,184,150,0.6)";
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.background = "rgba(212,184,150,0.08)";
+                      e.currentTarget.style.borderColor = "rgba(212,184,150,0.26)";
+                    }}
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                      <path d="M5 12h14M12 5l7 7-7 7" />
+                    </svg>
+                  </button>
+                </div>
+              )}
 
               <a
                 href={igHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 style={{
-                  marginTop: 14,
+                  marginTop: 2,
                   padding: "10px 16px",
                   borderRadius: 4,
                   background: "rgba(212,184,150,0.1)",
@@ -1063,9 +1372,39 @@ export default function ReelVideoModal({
         </div>
       </div>
 
-      <style>{`
+      <style dangerouslySetInnerHTML={{ __html: `
         @keyframes spModalSpin {
           to { transform: rotate(360deg); }
+        }
+        .sp-video-shell:fullscreen,
+        .sp-video-shell:-webkit-full-screen {
+          width: 100vw !important;
+          height: 100vh !important;
+          max-width: 100vw !important;
+          max-height: 100vh !important;
+          border-radius: 0 !important;
+          border: none !important;
+          background: #000 !important;
+        }
+        .sp-video-shell:fullscreen video,
+        .sp-video-shell:-webkit-full-screen video {
+          object-fit: contain !important;
+          width: 100% !important;
+          height: 100% !important;
+        }
+        .sp-swash-cap {
+          font-family: 'SP Display Swash', 'Bodoni Moda', Georgia, serif;
+          font-style: italic;
+          font-weight: 500;
+          font-feature-settings: "swsh" 1, "liga" 1, "kern" 1;
+          font-variant-alternates: swash(1);
+          font-size: 1.13em;
+          padding-right: 0.04em;
+          display: inline-block;
+          line-height: 0.9;
+        }
+        .sp-thumb-strip::-webkit-scrollbar {
+          display: none;
         }
         .sp-caption-scroll::-webkit-scrollbar {
           width: 4px;
@@ -1074,7 +1413,7 @@ export default function ReelVideoModal({
           background: rgba(212,184,150,0.28);
           border-radius: 4px;
         }
-      `}</style>
+      ` }} />
     </div>,
     document.body
   );

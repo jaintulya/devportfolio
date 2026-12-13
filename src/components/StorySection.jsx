@@ -1,8 +1,10 @@
 "use client";
-import { useRef, useEffect, useState, useCallback } from "react";
+import { useRef, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import MobileMemoryStack from "./MobileMemoryStack";
+import { lenisRef } from "@/components/SmoothScroll";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -15,16 +17,72 @@ const timelineStops = [
   { title: "Storytelling", body: "Learning how to make people feel something." },
 ];
 
-/* ─── Moments data ─── */
+/* ─── Moments data (8 matched Vercel wedding reels + relatable lines for hover video & click modal) ─── */
 const moments = [
-  { key: "chaos",   label: "The chaos",       detail: "The behind-the-scenes rush and imperfect little moments nobody planned." },
-  { key: "laugh",   label: "The laughter",    detail: "Friends laughing between shots, the real moments behind the posed ones." },
-  { key: "nerves",  label: "The nervousness", detail: "That quiet nervousness before an entry, a ritual, or a life-changing moment." },
-  { key: "parents", label: "The parents",     detail: "Parents getting emotional, proud and overwhelmed outside the perfect frame." },
-  { key: "cousins", label: "The cousins",     detail: "Cousins dancing when nobody is watching and making memories of their own." },
-  { key: "talks",   label: "The conversations", detail: "Tiny conversations that feel ordinary then, but become priceless later." },
-  { key: "madness", label: "The madness",     detail: "The beautiful madness that makes a wedding feel alive." },
-  { key: "happy",   label: "The happiness",   detail: "All the little pieces together, the feeling that makes a wedding a wedding." },
+  {
+    key: "chaos",
+    label: "The chaos",
+    videoUrl: "/reels/DfZaLrdTG76.mp4",
+    poster: "/thumbnails/DfZaLrdTG76.webp",
+    relationLines:
+      "Safety pins missing, baraat running behind schedule, and everyone shouting different instructions at once — yet those unplanned moments become the stories everyone still laughs about years later.",
+  },
+  {
+    key: "laugh",
+    label: "The laughter",
+    videoUrl: "/reels/DeR1Ab7MQKK.mp4",
+    poster: "/thumbnails/DeR1Ab7MQKK.webp",
+    relationLines:
+      "Not the polite camera smiles — the real, breathless belly laughs when a cousin whispers a joke mid-ritual and nobody can hold a straight face anymore.",
+  },
+  {
+    key: "emotional",
+    label: "The emotional",
+    videoUrl: "/reels/DgwZbWLzo78.mp4",
+    poster: "/thumbnails/DgwZbWLzo78.webp",
+    relationLines:
+      "A single glance across the mandap, trembling hands between vows, and the quiet lump in your throat you promised yourself wouldn’t show — right when forever starts feeling real.",
+  },
+  {
+    key: "parents",
+    label: "The parents",
+    videoUrl: "/reels/DaAmOPWMy0B.mp4",
+    poster: "/thumbnails/DaAmOPWMy0B.webp",
+    relationLines:
+      "Holding everything together behind the scenes with the bravest smile all week — until that one moment during kanyadaan or vidaai when their proud eyes finally speak.",
+  },
+  {
+    key: "cousins",
+    label: "The cousins",
+    videoUrl: "/reels/DgteaanBYvf.mp4",
+    poster: "/thumbnails/DgteaanBYvf.webp",
+    relationLines:
+      "The loud backstage hype crew, midnight sangeet rehearsals, and friends who celebrate your wedding like their own festival — half the magic happens only because they showed up.",
+  },
+  {
+    key: "talks",
+    label: "The conversations",
+    videoUrl: "/reels/DfMvmhVzEyr.mp4",
+    poster: "/thumbnails/DfMvmhVzEyr.webp",
+    relationLines:
+      "Quick whispered check-ins between ceremonies, holding hands behind crowded rooms, and soft promises nobody else overhears — tiny pauses that turn priceless decades later.",
+  },
+  {
+    key: "madness",
+    label: "The madness",
+    videoUrl: "/reels/Dgm_bvXMfNK.mp4",
+    poster: "/thumbnails/Dgm_bvXMfNK.webp",
+    relationLines:
+      "Torn kurtas, colour clouds, confetti in your hair, and midnight dance floors where nobody cares how their outfit looks anymore — pure, unfiltered celebration.",
+  },
+  {
+    key: "happy",
+    label: "The happiness",
+    videoUrl: "/reels/DgsjUzhqHZS.mp4",
+    poster: "/thumbnails/DgsjUzhqHZS.webp",
+    relationLines:
+      "When every worry melts into music, rose petals, and warm hugs from everyone you love — that unmistakable glow of knowing you are right where you belong.",
+  },
 ];
 
 /* ─── Orbit removed — Shaadi Pitara logo centered in story hero ─── */
@@ -47,15 +105,124 @@ const pathD =
    ═══════════════════════════════════════════════ */
 export default function StorySection() {
   const [reducedMotion, setReducedMotion] = useState(false);
-  const [activeMoment, setActiveMoment] = useState("chaos");
-  const [isTransitioning, setIsTransitioning] = useState(false);
+  const [hoveredMoment, setHoveredMoment] = useState(null);
+  const [activeMomentModal, setActiveMomentModal] = useState(null);
+  const [mounted, setMounted] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  const modalVideoRef = useRef(null);
+  const hoverVideoRef = useRef(null);
 
   useEffect(() => {
+    setMounted(true);
     const check = () => setIsMobile(window.innerWidth <= 768);
     check();
     window.addEventListener("resize", check);
     return () => window.removeEventListener("resize", check);
+  }, []);
+
+  // Unmute hover preview video with sound (gracefully falls back to muted only if browser blocks before first page click)
+  useEffect(() => {
+    if (!hoveredMoment) return;
+    const vid = hoverVideoRef.current;
+    if (!vid) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        vid.muted = false;
+        await vid.play();
+      } catch {
+        if (cancelled) return;
+        try {
+          vid.muted = true;
+          await vid.play();
+        } catch {}
+      }
+    })();
+    const unmuteOnGesture = () => {
+      if (hoverVideoRef.current && hoverVideoRef.current.muted) {
+        hoverVideoRef.current.muted = false;
+      }
+    };
+    window.addEventListener("pointerdown", unmuteOnGesture, { once: true });
+    return () => {
+      cancelled = true;
+      window.removeEventListener("pointerdown", unmuteOnGesture);
+      try {
+        vid.pause();
+      } catch {}
+    };
+  }, [hoveredMoment]);
+
+  const openMomentModal = (m) => {
+    setHoveredMoment(null);
+    setActiveMomentModal(m);
+    if (typeof document !== "undefined") {
+      document.documentElement.style.overflow = "hidden";
+      document.body.style.overflow = "hidden";
+      document.body.classList.add("hide-navbar");
+      window.__lenis?.stop();
+      lenisRef.current?.stop();
+    }
+  };
+
+  const closeMomentModal = () => {
+    setActiveMomentModal(null);
+    if (modalVideoRef.current) {
+      try {
+        modalVideoRef.current.pause();
+        modalVideoRef.current.currentTime = 0;
+      } catch {}
+    }
+    if (typeof document !== "undefined") {
+      document.documentElement.style.overflow = "";
+      document.body.style.overflow = "";
+      document.body.classList.remove("hide-navbar");
+      window.__lenis?.start();
+      lenisRef.current?.start();
+    }
+  };
+
+  // Start unmuted playback when a moment card modal opens; fallback cleanly to muted if browser blocks
+  useEffect(() => {
+    if (!activeMomentModal) return;
+    const vid = modalVideoRef.current;
+    if (!vid) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        vid.muted = false;
+        await vid.play();
+      } catch {
+        if (cancelled) return;
+        try {
+          vid.muted = true;
+          await vid.play();
+        } catch {}
+      }
+    })();
+    const onKey = (e) => {
+      if (e.key === "Escape") closeMomentModal();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("keydown", onKey);
+      try {
+        vid.pause();
+      } catch {}
+    };
+  }, [activeMomentModal]);
+
+  useEffect(() => {
+    return () => {
+      if (typeof document !== "undefined") {
+        document.documentElement.style.overflow = "";
+        document.body.style.overflow = "";
+        document.body.classList.remove("hide-navbar");
+        window.__lenis?.start();
+        lenisRef.current?.start();
+      }
+    };
   }, []);
 
   /* Story hero refs */
@@ -192,55 +359,21 @@ export default function StorySection() {
     return () => mm.revert();
   }, [reducedMotion]);
 
-  /* ─── Moment pill interaction ─── */
-  const selectMoment = useCallback((key) => {
-    if (key === activeMoment || isTransitioning) return;
-    setIsTransitioning(true);
-
-    if (!detailTextRef.current) {
-      setActiveMoment(key);
-      setIsTransitioning(false);
-      return;
-    }
-
-    /* Step 1 — fade OUT old text */
-    gsap.to(detailTextRef.current, {
-      opacity: 0, y: -8,
-      duration: 0.22, ease: "power2.in",
-      onComplete: () => {
-        /* Step 2 — swap text content, update React state */
-        setActiveMoment(key);
-        const m = moments.find((x) => x.key === key);
-        if (m && detailTextRef.current) {
-          detailTextRef.current.textContent = m.detail;
-        }
-
-        /* Step 3 — fade IN new text */
-        gsap.fromTo(detailTextRef.current,
-          { opacity: 0, y: 8 },
-          {
-            opacity: 1, y: 0,
-            duration: 0.35, ease: "power2.out",
-            onComplete: () => setIsTransitioning(false),
-          }
-        );
-      },
-    });
-  }, [activeMoment, isTransitioning]);
+  const activePreviewMoment = moments.find((m) => m.key === hoveredMoment) || null;
 
   /* ══════════════════════════════════════════
      RENDER
      ══════════════════════════════════════════ */
   return (
     <>
-    <style>{`
+    <style dangerouslySetInnerHTML={{ __html: `
       @media (max-width: 768px) { .desktop-story-section { display: none; } }
       @media (min-width: 769px) { .mobile-memory-stack { display: none; } }
       .jreveal {
         opacity: 1;
         transform: none;
       }
-    `}</style>
+    ` }} />
     <div id="story">
     <div className="desktop-story-section">
     <section
@@ -680,99 +813,156 @@ export default function StorySection() {
                 color:"#3A0B0E",fontSize:14,lineHeight:1.9,
                 maxWidth:360,margin:0,opacity:0.85,
               }}>
-                The chaos behind the scenes. The laughter, nerves, parents, cousins,
+                The chaos behind the scenes. The laughter, emotion, parents, cousins,
                 tiny conversations, madness and happiness, all the things that may
                 never become the hero frame, but become the memory.
               </p>
             </div>
 
-            {/* Right — 8 moment pills */}
-            <div>
-              <div style={{
-                display:"grid",
-                gridTemplateColumns:"1fr 1fr",
-                gap:12,
-              }}>
-                {moments.map((m) => {
-                  const isActive = m.key === activeMoment;
+            {/* Right — 8 moment cards (hover auto-plays silent control-free preview video left/right; click opens video + relatable lines) */}
+            <div style={{ position:"relative" }}>
+              <div
+                onMouseLeave={() => setHoveredMoment(null)}
+                style={{
+                  display:"grid",
+                  gridTemplateColumns:"1fr 1fr",
+                  gap:12,
+                }}
+              >
+                {moments.map((m, idx) => {
+                  const isActive = m.key === hoveredMoment;
+                  const openRight = idx % 2 === 0;
+                  const rowIdx = Math.floor(idx / 2);
+                  // Keep floating video strictly within the 4-row grid bounds so top cards never clip under Navbar
+                  const verticalAnchor =
+                    rowIdx === 0
+                      ? { top: 0 }
+                      : rowIdx === 1
+                        ? { top: -48 }
+                        : rowIdx === 2
+                          ? { bottom: -48 }
+                          : { bottom: 0 };
                   return (
-                    <button
+                    <div
                       key={m.key}
-                      onClick={() => selectMoment(m.key)}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`Watch ${m.label} story reel`}
+                      onClick={() => openMomentModal(m)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          openMomentModal(m);
+                        }
+                      }}
+                      onMouseEnter={() => setHoveredMoment(m.key)}
+                      onFocus={() => setHoveredMoment(m.key)}
+                      onBlur={() => setHoveredMoment(null)}
                       style={{
                         position:"relative",
-                        minHeight:120,
-                        border:"1px solid rgba(91,23,27,0.18)",
-                        backgroundColor: isActive ? "#3A0B0E" : "#F4E2C5",
-                        backgroundImage: isActive ? "url(/seamless-texture.webp)" : "none",
-                        backgroundRepeat: "repeat",
-                        backgroundSize: "360px 360px",
-                        backgroundPosition: "0 0",
-                        color: isActive ? "var(--brand-cream)" : "var(--brand-maroon-dark)",
-                        padding:20,
-                        display:"flex",alignItems:"flex-end",justifyContent:"space-between",
-                        cursor:"pointer",overflow:"hidden",textAlign:"left",
-                        transition:
-                          "background 0.4s ease, color 0.4s ease," +
-                          "transform 0.4s cubic-bezier(0.2,0.8,0.2,1), box-shadow 0.4s ease",
-                        transform: isActive ? "translateY(-4px)" : "none",
-                        boxShadow: isActive ? "0 16px 36px rgba(91,23,27,0.22)" : "none",
-                      }}
-                      onMouseEnter={(e) => {
-                        if (!isActive) {
-                          e.currentTarget.style.transform = "translateY(-6px)";
-                          e.currentTarget.style.boxShadow = "0 20px 40px rgba(91,23,27,0.14)";
-                        }
-                      }}
-                      onMouseLeave={(e) => {
-                        if (!isActive) {
-                          e.currentTarget.style.transform = "translateY(0)";
-                          e.currentTarget.style.boxShadow = "none";
-                        }
+                        minHeight:116,
+                        cursor:"pointer",
+                        outline:"none",
+                        zIndex: isActive ? 50 : 1,
                       }}
                     >
-                      <div style={{
-                        position:"absolute",width:120,height:120,borderRadius:"50%",
-                        right:-28,top:-28,
-                        background:"#3A0B0E",
-                        opacity: isActive ? 0.18 : 0.06,
-                        transition:"opacity 0.4s ease, transform 0.5s ease",
-                        transform: isActive ? "scale(2.8)" : "scale(1)",
-                      }} />
-                      <span style={{
-                        fontFamily:"'Cormorant Garamond',Georgia,serif",
-                        fontWeight:500,fontSize:32,lineHeight:1.1,
-                        paddingBottom:2,
-                        position:"relative",zIndex:2,
-                        transition:"color 0.4s ease",
-                      }}>{m.label}</span>
-                      <span style={{
-                        position:"absolute",right:18,top:18,fontSize:14,
-                        color: isActive ? "rgba(255,246,231,0.80)" : "rgba(91,23,27,0.35)",
-                        transition:"transform 0.4s ease, color 0.4s ease",
-                        transform: isActive ? "translate(3px,-3px)" : "none",
-                        zIndex:2,
-                      }}>→</span>
-                    </button>
+                      {/* Inner clipped pill body */}
+                      <div
+                        style={{
+                          position:"relative",
+                          width:"100%",
+                          height:"100%",
+                          minHeight:116,
+                          border:"1px solid rgba(91,23,27,0.18)",
+                          backgroundColor: isActive ? "#3A0B0E" : "#F4E2C5",
+                          backgroundImage: isActive ? "url(/seamless-texture.webp)" : "none",
+                          backgroundRepeat: "repeat",
+                          backgroundSize: "360px 360px",
+                          backgroundPosition: "0 0",
+                          color: isActive ? "var(--brand-cream)" : "var(--brand-maroon-dark)",
+                          padding:20,
+                          display:"flex",alignItems:"flex-end",justifyContent:"space-between",
+                          overflow:"hidden",textAlign:"left",
+                          transition:
+                            "background-color 0.35s ease, color 0.35s ease," +
+                            "transform 0.35s cubic-bezier(0.2,0.8,0.2,1), box-shadow 0.35s ease",
+                          transform: isActive ? "translateY(-4px)" : "none",
+                          boxShadow: isActive ? "0 16px 36px rgba(91,23,27,0.22)" : "none",
+                        }}
+                      >
+                        <div style={{
+                          position:"absolute",width:120,height:120,borderRadius:"50%",
+                          right:-28,top:-28,
+                          background:"#3A0B0E",
+                          opacity: isActive ? 0.18 : 0.06,
+                          transition:"opacity 0.35s ease, transform 0.45s ease",
+                          transform: isActive ? "scale(2.8)" : "scale(1)",
+                        }} />
+                        <span style={{
+                          fontFamily:"'Cormorant Garamond',Georgia,serif",
+                          fontWeight:500,fontSize:32,lineHeight:1.1,
+                          paddingBottom:2,
+                          position:"relative",zIndex:2,
+                          transition:"color 0.35s ease",
+                        }}>{m.label}</span>
+                        <span style={{
+                          position:"absolute",right:18,top:18,fontSize:14,
+                          color: isActive ? "rgba(255,246,231,0.80)" : "rgba(91,23,27,0.35)",
+                          transition:"transform 0.35s ease, color 0.35s ease",
+                          transform: isActive ? "translate(3px,-3px)" : "none",
+                          zIndex:2,
+                        }}>→</span>
+                      </div>
+
+                      {/* Pure control-free unmuted hover video on left/right side */}
+                      {isActive && (
+                        <div
+                          aria-hidden="true"
+                          style={{
+                            position:"absolute",
+                            ...verticalAnchor,
+                            ...(openRight
+                              ? { left:"calc(100% + 14px)" }
+                              : { right:"calc(100% + 14px)" }),
+                            width:196,
+                            aspectRatio:"9 / 16",
+                            borderRadius:12,
+                            overflow:"hidden",
+                            background:"#120305",
+                            boxShadow:"0 22px 52px rgba(24,4,6,0.34)",
+                            pointerEvents:"none",
+                            zIndex:60,
+                            animation: openRight
+                              ? "spFloatRight 0.22s cubic-bezier(0.22,1,0.36,1) both"
+                              : "spFloatLeft 0.22s cubic-bezier(0.22,1,0.36,1) both",
+                          }}
+                        >
+                          <video
+                            ref={hoverVideoRef}
+                            key={m.key}
+                            src={m.videoUrl}
+                            poster={m.poster}
+                            autoPlay
+                            loop
+                            playsInline
+                            preload="auto"
+                            controls={false}
+                            disablePictureInPicture
+                            style={{
+                              width:"100%",
+                              height:"100%",
+                              objectFit:"cover",
+                              display:"block",
+                              pointerEvents:"none",
+                            }}
+                          />
+                        </div>
+                      )}
+                    </div>
                   );
                 })}
               </div>
-
-              {/* Animated detail text */}
-              <div style={{
-                marginTop:10,
-                borderTop:"1px solid rgba(91,23,27,0.18)",
-                paddingTop:22,minHeight:70,
-              }}>
-                <p
-                  ref={detailTextRef}
-                  style={{
-                    color:"#3A0B0E",fontSize:15,lineHeight:1.8,margin:0,opacity:0.9,
-                  }}
-                >
-                  {moments.find((m) => m.key === activeMoment)?.detail}
-                </p>
-              </div>
+              <style dangerouslySetInnerHTML={{ __html: `@keyframes spFloatRight { from { opacity: 0; transform: translateX(-8px) scale(0.96); } to { opacity: 1; transform: translateX(0) scale(1); } } @keyframes spFloatLeft { from { opacity: 0; transform: translateX(8px) scale(0.96); } to { opacity: 1; transform: translateX(0) scale(1); } }` }} />
             </div>
           </div>
         </div>
@@ -1146,6 +1336,151 @@ export default function StorySection() {
       <MobileMemoryStack />
     </div>
     </div>
+
+    {/* Clean control-free video modal with relatable wedding lines underneath on card click */}
+    {mounted && activeMomentModal && typeof document !== "undefined" &&
+      createPortal(
+        <div
+          onClick={closeMomentModal}
+          role="dialog"
+          aria-modal="true"
+          aria-label={activeMomentModal.label}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 999999,
+            background: "rgba(15, 3, 5, 0.84)",
+            backdropFilter: "blur(14px)",
+            WebkitBackdropFilter: "blur(14px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "16px",
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              position: "relative",
+              width: "100%",
+              maxWidth: 400,
+              backgroundColor: "#260508",
+              backgroundImage: "url(/seamless-texture.webp)",
+              backgroundRepeat: "repeat",
+              backgroundSize: "520px 520px",
+              borderRadius: 20,
+              border: "1.5px solid rgba(212,184,150,0.28)",
+              boxShadow: "0 32px 84px rgba(0,0,0,0.88)",
+              padding: "16px 18px 20px",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              maxHeight: "94svh",
+              overflowY: "auto",
+            }}
+          >
+            <button
+              type="button"
+              onClick={closeMomentModal}
+              aria-label="Close story video"
+              style={{
+                position: "absolute",
+                top: 12,
+                right: 12,
+                zIndex: 20,
+                width: 32,
+                height: 32,
+                borderRadius: "50%",
+                background: "rgba(15, 3, 5, 0.72)",
+                border: "1px solid rgba(212,184,150,0.42)",
+                color: "var(--brand-cream)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                cursor: "pointer",
+              }}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.3}>
+                <path d="M18 6L6 18M6 6l12 12" />
+              </svg>
+            </button>
+
+            {/* Pure control-free video (NO mute button, NO pause button, NO scrub bar) */}
+            <div
+              style={{
+                width: "calc(min(60svh, 460px) * 9 / 16)",
+                maxWidth: "100%",
+                aspectRatio: "9 / 16",
+                borderRadius: 14,
+                overflow: "hidden",
+                background: "#0A0203",
+                border: "1px solid rgba(212,184,150,0.28)",
+                boxShadow: "0 18px 46px rgba(0,0,0,0.7)",
+                flexShrink: 0,
+              }}
+            >
+              <video
+                ref={modalVideoRef}
+                key={activeMomentModal.key}
+                src={activeMomentModal.videoUrl}
+                poster={activeMomentModal.poster}
+                autoPlay
+                loop
+                playsInline
+                preload="auto"
+                controls={false}
+                controlsList="nodownload noplaybackrate"
+                disablePictureInPicture
+                onContextMenu={(e) => e.preventDefault()}
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
+                  display: "block",
+                }}
+              />
+            </div>
+
+            {/* Emotion title + relatable lines right underneath the video */}
+            <div style={{ width: "100%", textAlign: "center", marginTop: 14 }}>
+              <h3
+                style={{
+                  fontFamily: "'Bodoni Moda', 'Cormorant Garamond', Georgia, serif",
+                  fontStyle: "italic",
+                  fontWeight: 500,
+                  fontSize: 24,
+                  lineHeight: 1.15,
+                  color: "var(--brand-cream)",
+                  margin: "0 0 6px",
+                }}
+              >
+                {activeMomentModal.label}
+              </h3>
+              <div
+                style={{
+                  width: 26,
+                  height: 1.5,
+                  background: "rgba(212,184,150,0.65)",
+                  margin: "0 auto 10px",
+                  borderRadius: 2,
+                }}
+              />
+              <p
+                style={{
+                  fontFamily: "var(--font-body)",
+                  fontSize: 13,
+                  lineHeight: 1.6,
+                  color: "rgba(246,229,203,0.92)",
+                  margin: 0,
+                }}
+              >
+                {activeMomentModal.relationLines}
+              </p>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
     </>
   );
 }

@@ -419,6 +419,15 @@ export default function WorkPage() {
     [activeReelIndex, activeModalList]
   );
 
+  const selectModalIndex = useCallback(
+    (idx) => {
+      if (idx < 0 || idx >= activeModalList.length) return;
+      setActiveReelIndex(idx);
+      setActiveReel(activeModalList[idx]);
+    },
+    [activeModalList]
+  );
+
   const closeModal = useCallback(() => {
     setModalOpen(false);
     setActiveReel(null);
@@ -768,6 +777,7 @@ export default function WorkPage() {
         isMobile={isMobile}
         onClose={closeModal}
         onNavigate={navigateModal}
+        onSelectIndex={selectModalIndex}
       />
     </div>
   );

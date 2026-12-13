@@ -9,9 +9,10 @@ export default function HeroSection() {
     const el = document.getElementById(targetId);
     if (el) {
       if (window.__lenis) {
-        window.__lenis.scrollTo(el, { offset: -20, duration: 1.2 });
+        window.__lenis.scrollTo(el, { offset: 0, duration: 1.2 });
       } else {
-        el.scrollIntoView({ behavior: "smooth" });
+        const top = el.getBoundingClientRect().top + window.scrollY;
+        window.scrollTo({ top, behavior: "smooth" });
       }
     }
   };
@@ -25,7 +26,7 @@ export default function HeroSection() {
         backgroundColor: "#1A0507",
       }}
     >
-      <style>{`
+      <style dangerouslySetInnerHTML={{ __html: `
         .hero-layout-wrapper {
           display: flex;
           flex-direction: column;
@@ -218,7 +219,7 @@ export default function HeroSection() {
             letter-spacing: 0.12em !important;
           }
         }
-      `}</style>
+      ` }} />
 
       {/* Responsive Cinematic Background Imagery with Subdued Exposure */}
       <picture className="absolute inset-0 w-full h-full pointer-events-none z-0">

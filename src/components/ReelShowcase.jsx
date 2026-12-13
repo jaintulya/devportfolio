@@ -205,18 +205,6 @@ function ReelCoverflow({ reels, onOpen, getCatLabel }) {
                   onOpen(e.currentTarget, reel, index);
                 }
               }}
-              onMouseMove={(e) => {
-                if (dragRef.current?.isDragging) return;
-                const rect = e.currentTarget.getBoundingClientRect();
-                const nx = (e.clientX - rect.left) / rect.width - 0.5;
-                const ny = (e.clientY - rect.top) / rect.height - 0.5;
-                e.currentTarget.style.transform =
-                  e.currentTarget.style.transform.split(" rotateX(")[0] +
-                  ` rotateX(${-ny * 8}deg) rotateY(${nx * 8}deg)`;
-              }}
-              onMouseLeave={() => {
-                paint();
-              }}
               style={{
                 position: "absolute",
                 left: "50%",
@@ -479,6 +467,12 @@ export default function ReelShowcase() {
     setActiveReel(allReels[next]);
   }, [activeReelIndex, allReels]);
 
+  const selectModalIndex = useCallback((idx) => {
+    if (idx < 0 || idx >= allReels.length) return;
+    setActiveReelIndex(idx);
+    setActiveReel(allReels[idx]);
+  }, [allReels]);
+
   const closeModal = useCallback(() => {
     setModalOpen(false);
     setActiveReel(null);
@@ -536,7 +530,7 @@ export default function ReelShowcase() {
         position: "relative",
         overflow: "hidden",
         padding: "clamp(80px, 10vw, 140px) clamp(16px, 4vw, 48px)",
-        scrollMarginTop: 72,
+        scrollMarginTop: 0,
       }}
     >
       {/* Section header */}
@@ -634,6 +628,7 @@ export default function ReelShowcase() {
         isMobile={isMobile}
         onClose={closeModal}
         onNavigate={navigateModal}
+        onSelectIndex={selectModalIndex}
       />
     </section>
   );

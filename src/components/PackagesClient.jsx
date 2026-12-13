@@ -805,7 +805,7 @@ function AlwaysIncludedSection() {
                       </p>
                     </div>
 
-                    {/* Right side: Clickable 9:16 vertical reel preview rotating across categories every 3 days */}
+                    {/* Right side: Clickable 9:16 vertical reel preview rotating across Shaadi Pitara categories every 1 day */}
                     <button
                       type="button"
                       onClick={openPreviewModal}
@@ -833,7 +833,6 @@ function AlwaysIncludedSection() {
                             className="phone-screen-img"
                           />
                           <div className="phone-screen-overlay">
-                            <span className="mock-ratio-pill">9:16 REEL</span>
                             <div className="mock-play-btn">
                               <svg width="12" height="12" viewBox="0 0 24 24" fill="#FFFFFF"><polygon points="7,4 20,12 7,20" /></svg>
                             </div>
@@ -1684,7 +1683,7 @@ export default function PackagesClient() {
 
   return (
     <>
-      <style>{`
+      <style dangerouslySetInnerHTML={{ __html: `
         /* Responsive package cards */
         .pkg-grid {
           display: grid;
@@ -2002,25 +2001,15 @@ export default function PackagesClient() {
           inset: 0;
           display: flex;
           flex-direction: column;
-          justify-content: space-between;
+          justify-content: flex-end;
           padding: 6px 5px;
-          background: linear-gradient(180deg, rgba(0,0,0,0.4) 0%, transparent 40%, rgba(0,0,0,0.65) 100%);
-        }
-        .mock-ratio-pill {
-          align-self: flex-start;
-          font-family: var(--font-mono);
-          font-size: 6.5px;
-          letter-spacing: 0.1em;
-          font-weight: 700;
-          color: #FFF;
-          background: rgba(0, 0, 0, 0.55);
-          backdrop-filter: blur(4px);
-          padding: 2px 5px;
-          border-radius: 4px;
-          border: 0.5px solid rgba(255, 255, 255, 0.3);
+          background: linear-gradient(180deg, rgba(0,0,0,0.18) 0%, transparent 40%, rgba(0,0,0,0.65) 100%);
         }
         .mock-play-btn {
-          align-self: center;
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          transform: translate(-50%, -50%);
           width: 26px;
           height: 26px;
           border-radius: 50%;
@@ -2230,7 +2219,7 @@ export default function PackagesClient() {
             font-weight: 700 !important;
           }
         }
-      `}</style>
+      ` }} />
 
       {/* Floating Capsule Navbar */}
       <Navbar />

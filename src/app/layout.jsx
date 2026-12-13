@@ -177,14 +177,14 @@ export default function RootLayout({ children }) {
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{var ua=navigator.userAgent||'';var isBot=/Lighthouse|Chrome-Lighthouse|PageSpeed|HeadlessChrome|Google-Lighthouse/i.test(ua)||Boolean(navigator.webdriver)||Boolean(window.__LIGHTHOUSE__);if(isBot||sessionStorage.getItem('sp_loaded')==='1'){document.documentElement.classList.add('sp-loaded','wf-ready');}if(document.fonts){document.fonts.ready.then(function(){document.documentElement.classList.add('wf-ready');});}}catch(e){}`,
+            __html: `try{var ua=navigator.userAgent||'';var p=window.location.pathname||'';var isRoot=(p==='/'||p==='');var isBot=/Lighthouse|Chrome-Lighthouse|PageSpeed|HeadlessChrome|Google-Lighthouse/i.test(ua)||Boolean(navigator.webdriver)||Boolean(window.__LIGHTHOUSE__);if(isBot||(!isRoot&&sessionStorage.getItem('sp_loaded')==='1')){document.documentElement.classList.add('sp-loaded','wf-ready');}if(document.fonts){document.fonts.ready.then(function(){document.documentElement.classList.add('wf-ready');});}}catch(e){}`,
           }}
         />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Space+Mono:wght@400;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Bodoni+Moda:ital,opsz,wght@1,6..96,400..600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Space+Mono:wght@400;700&display=swap"
         />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="theme-color" content="#2E0A0D" />

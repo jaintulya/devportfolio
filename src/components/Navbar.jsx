@@ -41,9 +41,13 @@ export default function Navbar() {
       return;
     }
     const onScroll = () => {
-      // Stay transparent while in the hero section; transition only when content section covers the hero
-      const heroHeight = typeof window !== "undefined" ? window.innerHeight : 800;
-      setScrolled(window.scrollY >= heroHeight - 70);
+      // Transition cleanly as soon as #reels reaches the top edge (prevents half-navbar cutoff on mobile 100svh)
+      const reelsEl = document.getElementById("reels");
+      const heroEl = document.getElementById("hero");
+      const threshold = reelsEl
+        ? reelsEl.offsetTop - 24
+        : (heroEl ? heroEl.offsetHeight - 24 : (typeof window !== "undefined" ? window.innerHeight - 70 : 730));
+      setScrolled(window.scrollY >= threshold);
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
@@ -266,7 +270,10 @@ export default function Navbar() {
         }
       } else {
         if (window.__lenis) {
-          window.__lenis.scrollTo(el, { offset: -20, duration: 1.2 });
+          window.__lenis.scrollTo(el, { offset: id === "reels" ? 0 : -20, duration: 1.2 });
+        } else if (id === "reels") {
+          const top = el.getBoundingClientRect().top + window.scrollY;
+          window.scrollTo({ top, behavior: "smooth" });
         } else {
           el.scrollIntoView({ behavior: "smooth" });
         }

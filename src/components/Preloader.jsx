@@ -21,11 +21,9 @@ function isAuditBot() {
 
 export default function Preloader() {
   const pathname = usePathname();
-  const isWorksRoute = Boolean(
-    pathname && (pathname === "/works" || pathname.startsWith("/works/"))
-  );
+  const isHomeRoot = pathname === "/";
 
-  // Lifecycle phases: keep initial render deterministic ("ready") for SSR hydration, then bypass immediately in useEffect if already loaded/works/bot
+  // Lifecycle phases: keep initial render deterministic ("ready") for SSR hydration, then bypass immediately in useEffect if already loaded/bot
   const [phase, setPhase] = useState("ready");
   const timersRef = useRef([]);
 
@@ -46,8 +44,9 @@ export default function Preloader() {
       alreadyLoaded = sessionStorage.getItem("sp_loaded") === "1";
     } catch (e) {}
 
-    // 1. Immediately cancel and clean up if audit bot, on /works, or already loaded in session
-    if (isAuditBot() || isWorksRoute || alreadyLoaded) {
+    // 1. Immediately cancel and clean up if audit bot or already loaded on a non-root sub-route (including /works).
+    //    First visit to ANY route (including /works) plays the preloader; on root (/), reloads also replay it.
+    if (isAuditBot() || (alreadyLoaded && !isHomeRoot)) {
       clearAllTimers();
       setPhase("done");
       document.body.classList.remove("sp-preloader-active", "sp-preloader-exiting");
@@ -127,10 +126,10 @@ export default function Preloader() {
       document.documentElement.style.overflow = origHtmlOverflow;
       document.body.classList.remove("sp-preloader-active", "sp-preloader-exiting");
     };
-  }, [isWorksRoute]);
+  }, []);
 
-  // Completely bypass rendering when on /works or when phase is done
-  if (isWorksRoute || phase === "done") {
+  // Completely bypass rendering once phase completes
+  if (phase === "done") {
     return null;
   }
 

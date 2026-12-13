@@ -2,6 +2,22 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: 'SP Display Swash';
+  src: url('/fonts/EBGaramond-SwashItalic.woff2') format('woff2');
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'SP Display Swash';
+  src: url('/fonts/EBGaramond-SwashMediumItalic.woff2') format('woff2');
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+}
+
 /* ═══════════════════════════════════════════════════════════════════════
    SHAADI PITARA — BRAND DESIGN SYSTEM v2.0
    Premium Cinematic Wedding Content Studio

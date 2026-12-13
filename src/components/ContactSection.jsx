@@ -446,9 +446,7 @@ export default function ContactSection() {
           margin-top: 28px;
           border-radius: 12px;
           border: 1px solid rgba(214, 180, 119, 0.28);
-          background: rgba(20, 3, 5, 0.62);
-          backdrop-filter: blur(14px);
-          -webkit-backdrop-filter: blur(14px);
+          background: rgba(20, 3, 5, 0.92);
           overflow: hidden;
           box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.1);
         }
@@ -556,14 +554,16 @@ export default function ContactSection() {
           position: relative;
           width: 100%;
           height: 420px;
+          overflow: hidden;
           background: #1e0407;
         }
         .c-map-iframe {
+          position: absolute;
+          inset: 0;
           width: 100%;
           height: 100%;
           border: none;
           display: block;
-          filter: contrast(1.04) saturate(1.08);
         }
         .c-map-floating-pill {
           position: absolute;
@@ -741,6 +741,8 @@ export default function ContactSection() {
             <iframe
               title="Shaadi Pitara Studio Office Interactive Map"
               className="c-map-iframe"
+              width="100%"
+              height="100%"
               src="https://maps.google.com/maps?q=32%2C%20Angel%20Arcade%2C%20Sarvodaya%20Nagar%2C%20Opp.%20Kalupur%20Co-op.%20Bank%2C%20Ghatlodiya%2C%20Ahmedabad%2C%20Gujarat%20380061&t=&z=16&ie=UTF8&iwloc=&output=embed"
               loading="eager"
               allowFullScreen=""
