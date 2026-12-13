@@ -584,8 +584,12 @@ export default function HeroSection({ active = true }) {
           <span className="sp-hero-we-tell">We tell</span>
           <span className="sp-hero-yours-wrap">
             <span className="sp-hero-yours">yours.</span>
-            <svg className="sp-hero-flourish" viewBox="0 0 260 20" aria-hidden="true">
-              <path d="M2 13C45 4 70 5 102 11C130 16 151 17 169 8C181 2 193 2 202 8C213 17 227 16 258 3" />
+            <svg className="sp-hero-flourish" viewBox="0 0 360 80" preserveAspectRatio="none" aria-hidden="true">
+              <path
+                pathLength="1"
+                vectorEffect="non-scaling-stroke"
+                d="M16 71 C62 73, 105 29, 165 19 C215 11, 245 25, 280 15 C305 8, 330 19, 356 10"
+              />
             </svg>
           </span>
         </p>

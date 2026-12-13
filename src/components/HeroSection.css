@@ -260,7 +260,7 @@
   font-size: clamp(130px, 16vw, 240px);
   font-weight: 400;
   font-style: italic;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.015em;
   line-height: 0.85;
   color: #fff2db;
   text-shadow:
@@ -314,13 +314,16 @@
 
 .sp-hero-yours-wrap {
   position: relative;
-  display: inline-block;
+  display: inline-flex;
+  align-items: baseline;
+  font-size: clamp(88px, 10.2vw, 150px);
+  line-height: 0.74;
 }
 
 .sp-hero-yours {
   display: inline-block;
   font-family: var(--sp-script);
-  font-size: clamp(88px, 10.2vw, 150px);
+  font-size: 1em;
   font-weight: 400;
   line-height: 0.74;
   letter-spacing: -0.01em;
@@ -332,11 +335,11 @@
 
 .sp-hero-flourish {
   position: absolute;
-  left: 34%;
-  top: calc(100% - 2px);
+  left: 0;
+  top: 100%;
   display: block;
-  width: 72%;
-  height: 20px;
+  width: 112%;
+  height: 0.72em;
   margin: 0;
   overflow: visible;
   opacity: 0;
@@ -345,11 +348,11 @@
 
 .sp-hero-flourish path {
   fill: none;
-  stroke: #e8c088;
-  stroke-width: 1.55;
+  stroke: #f0ca91;
+  stroke-width: 1.75;
   stroke-linecap: round;
-  stroke-dasharray: 260;
-  stroke-dashoffset: 260;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
   filter: drop-shadow(0 2px 6px rgba(18, 0, 4, 0.85));
 }
 
@@ -424,7 +427,7 @@
   .sp-hero-we-tell {
     font-size: clamp(29px, 3.5vw, 41px);
   }
-  .sp-hero-yours {
+  .sp-hero-yours-wrap {
     font-size: clamp(72px, 9vw, 108px);
   }
 }
@@ -505,7 +508,7 @@
     padding-left: 0;
     font-size: clamp(102px, 27vw, 182px);
     line-height: 0.86;
-    letter-spacing: -0.055em;
+    letter-spacing: -0.018em;
     text-shadow:
       1px 1px 0 #7a3431,
       2px 2px 0 #6e2b2a,
@@ -528,12 +531,14 @@
   .sp-hero-we-tell {
     font-size: clamp(30px, 7.8vw, 46px);
   }
-  .sp-hero-yours {
+  .sp-hero-yours-wrap {
     font-size: clamp(86px, 22vw, 134px);
+  }
+  .sp-hero-yours {
     padding-right: 0.14em;
   }
-  .sp-hero-flourish {
-    height: 15px;
+  .sp-hero-flourish path {
+    stroke-width: 1.45;
   }
 }
 
@@ -564,11 +569,8 @@
   .sp-hero-we-tell {
     font-size: 25.5px;
   }
-  .sp-hero-yours {
+  .sp-hero-yours-wrap {
     font-size: 76px;
-  }
-  .sp-hero-flourish {
-    height: 13px;
   }
 }
 
@@ -592,7 +594,7 @@
   .sp-hero-we-tell {
     font-size: 22.5px;
   }
-  .sp-hero-yours {
+  .sp-hero-yours-wrap {
     font-size: 68px;
   }
 }
