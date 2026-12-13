@@ -9,7 +9,7 @@ const faqs = [
   {
     question: "How far in advance should we book our wedding dates?",
     answer:
-      "Reach out as soon as your dates are confirmed. While we don&apos;t enforce artificial booking windows, early conversations help us understand your vision and ensure we can craft the story your wedding deserves.",
+      "Reach out as soon as your dates are confirmed. While we don't enforce artificial booking windows, early conversations help us understand your vision and ensure we can craft the story your wedding deserves.",
   },
   {
     question: "Do you travel outside Ahmedabad for destination weddings?",

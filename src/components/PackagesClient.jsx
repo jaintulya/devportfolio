@@ -2350,7 +2350,8 @@ export default function PackagesClient() {
                     src="https://images.squarespace-cdn.com/content/v1/6013a32a9fd19e5662185fde/1703154535751-HN0PYYVSA6V97UYQJ7VU/TYD_RADHICA_SARTHAK-335.jpg"
                     alt="Shaadi Pitara wedding couple celebration"
                     onError={(e) => {
-                      e.currentTarget.src = "/thumbnails/styled_together.webp";
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = "/thumbnails/DdjMVHSM9bC.webp";
                     }}
                   />
                 </div>
