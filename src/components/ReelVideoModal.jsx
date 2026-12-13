@@ -252,8 +252,11 @@ export default function ReelVideoModal({
   const is4x5 = reel.aspect === "4:5";
   const description = (reel.description || "").trim();
   const titleWords = String(reel.title || "").trim().split(/\s+/).filter(Boolean);
-  const titleLead = titleWords.length > 1 ? titleWords.slice(0, -1).join(" ") : "";
-  const titleAccent = titleWords.length > 0 ? titleWords[titleWords.length - 1] : reel.title;
+  const prevTitleWord = titleWords.length >= 2 ? titleWords[titleWords.length - 2] : "";
+  const isPairedSymbol = prevTitleWord === "&" || prevTitleWord === "|" || prevTitleWord.toLowerCase() === "and";
+  const accentCount = isPairedSymbol && titleWords.length >= 3 ? 3 : 1;
+  const titleLead = titleWords.length > accentCount ? titleWords.slice(0, -accentCount).join(" ") : "";
+  const titleAccent = titleWords.length > 0 ? titleWords.slice(-accentCount).join(" ") : reel.title;
   const accentMatch = String(titleAccent || "").match(/^([A-Za-z])(.*)$/);
   const accentSwashCap = accentMatch ? accentMatch[1] : "";
   const accentRest = accentMatch ? accentMatch[2] : titleAccent;
@@ -286,13 +289,13 @@ export default function ReelVideoModal({
         height: is16x9
           ? "auto"
           : is4x5
-            ? "min(54svh, 440px, calc(var(--sp-shell-w) * 5 / 4))"
-            : "min(59svh, 500px, calc(var(--sp-shell-w) * 16 / 9))",
+            ? "min(54svh, 455px, calc(var(--sp-shell-w) * 5 / 4))"
+            : "min(59svh, 505px, calc(var(--sp-shell-w) * 16 / 9))",
         width: is16x9
           ? "100%"
           : is4x5
-            ? "calc(min(54svh, 440px, calc(var(--sp-shell-w) * 5 / 4)) * 4 / 5)"
-            : "calc(min(59svh, 500px, calc(var(--sp-shell-w) * 16 / 9)) * 9 / 16)",
+            ? "calc(min(54svh, 455px, calc(var(--sp-shell-w) * 5 / 4)) * 4 / 5)"
+            : "calc(min(59svh, 505px, calc(var(--sp-shell-w) * 16 / 9)) * 9 / 16)",
         maxWidth: "100%",
         maxHeight: is16x9 ? "48svh" : undefined,
         aspectRatio: is16x9 ? "16 / 9" : is4x5 ? "4 / 5" : "9 / 16",
@@ -693,13 +696,13 @@ export default function ReelVideoModal({
       <div
         onClick={(e) => e.stopPropagation()}
         style={{
-          "--sp-shell-w": "calc(min(400px, 95vw) - 24px)",
+          "--sp-shell-w": "calc(min(400px, 95vw) - 28px)",
           display: "flex",
           alignItems: "center",
-          gap: isMobile ? 8 : 40,
+          gap: isMobile ? 12 : 44,
           width: "100%",
-          maxWidth: isMobile ? "min(400px, 95vw)" : 920,
-          maxHeight: isMobile ? "calc(100svh - 12px)" : "90vh",
+          maxWidth: isMobile ? "min(400px, 95vw)" : 980,
+          maxHeight: isMobile ? "calc(100svh - 14px)" : "90vh",
           flexDirection: isMobile ? "column" : "row",
           overflow: "hidden",
           background: isMobile
@@ -711,7 +714,7 @@ export default function ReelVideoModal({
           border: "1.5px solid rgba(212,184,150,0.22)",
           boxShadow: "0 35px 90px rgba(0,0,0,0.88), 0 0 0 1px rgba(212,184,150,0.1)",
           position: "relative",
-          padding: isMobile ? "6px 12px 10px" : "32px 38px",
+          padding: isMobile ? "10px 14px 16px" : "36px 42px",
         }}
       >
         {isMobile && <WorkBgOrnaments />}
@@ -891,7 +894,7 @@ export default function ReelVideoModal({
             overflowY: isMobile ? "visible" : "auto",
             display: "flex",
             flexDirection: "column",
-            padding: isMobile ? "2px 0 0" : "4px 6px 4px 0",
+            padding: isMobile ? "4px 2px 0" : "4px 6px 4px 0",
             width: "100%",
             position: "relative",
             zIndex: 10,
@@ -984,20 +987,18 @@ export default function ReelVideoModal({
               fontStyle: "italic",
               color: "var(--brand-cream)",
               textShadow: "0 2px 10px rgba(0,0,0,0.45)",
-              margin: isMobile ? "0 0 4px" : "0 0 12px",
+              margin: isMobile ? "4px 0 10px" : "0 0 14px",
               position: "relative",
               maxWidth: "100%",
               ...(isMobile
                 ? {
-                  fontSize: String(reel.title || "").length > 21
-                    ? "clamp(16px, 4.3vw, 19px)"
-                    : "clamp(18.5px, 5.1vw, 22px)",
+                  fontSize: String(reel.title || "").length > 24
+                    ? "clamp(21px, 5.5vw, 25px)"
+                    : "clamp(23px, 6.2vw, 28px)",
                   fontWeight: 500,
-                  lineHeight: 1.12,
+                  lineHeight: 1.1,
                   letterSpacing: "-0.02em",
-                  whiteSpace: "nowrap",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
+                  whiteSpace: "normal",
                 }
                 : {
                   fontWeight: 400,
@@ -1022,7 +1023,7 @@ export default function ReelVideoModal({
                   <span
                     style={{
                       display: "block",
-                      fontSize: "clamp(26px, 2.6vw, 34px)",
+                      fontSize: "clamp(30px, 3vw, 38px)",
                       fontWeight: 400,
                       lineHeight: 1.06,
                     }}
@@ -1033,9 +1034,9 @@ export default function ReelVideoModal({
                 <span
                   style={{
                     display: "inline-block",
-                    fontSize: "clamp(35px, 3.6vw, 46px)",
+                    fontSize: "clamp(42px, 4.3vw, 56px)",
                     fontWeight: 500,
-                    lineHeight: 1.0,
+                    lineHeight: 1.02,
                   }}
                 >
                   {accentSwashCap && (
@@ -1050,10 +1051,10 @@ export default function ReelVideoModal({
           {isMobile ? (
             <div
               style={{
-                width: 24,
+                width: 30,
                 height: 1.5,
                 background: "rgba(246, 229, 203, 0.72)",
-                marginBottom: 6,
+                marginBottom: 10,
                 borderRadius: 2,
               }}
             />
@@ -1063,76 +1064,80 @@ export default function ReelVideoModal({
                 width: "100%",
                 height: 1,
                 background: "rgba(212,184,150,0.12)",
-                marginBottom: 12,
+                marginBottom: 14,
               }}
             />
           )}
 
-          {/* Warm editorial description with subtle emojis */}
-          {description && (
+          {/* Warm editorial description (mobile includes inline Instagram pill cleanly at the end) */}
+          {(description || isMobile) && (
             <div
               className="sp-caption-scroll"
               style={{
-                maxHeight: isMobile ? 48 : 126,
+                maxHeight: isMobile ? 104 : 144,
                 overflowY: "auto",
                 touchAction: "pan-y",
                 WebkitOverflowScrolling: "touch",
                 paddingRight: 4,
-                marginBottom: isMobile ? 7 : 16,
+                marginBottom: isMobile ? 2 : 18,
               }}
             >
               <p
                 style={{
                   fontFamily: "var(--font-body)",
-                  fontSize: isMobile ? 11.5 : 14.5,
-                  lineHeight: isMobile ? 1.42 : 1.55,
+                  fontSize: isMobile ? 13 : 16,
+                  lineHeight: isMobile ? 1.54 : 1.58,
                   color: "rgba(246,229,203,0.92)",
                   margin: 0,
                 }}
               >
                 {description}
+                {isMobile && (
+                  <a
+                    href={igHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: 5,
+                      verticalAlign: "middle",
+                      marginLeft: description ? 8 : 0,
+                      marginTop: 1,
+                      padding: "3.5px 10px",
+                      borderRadius: 9999,
+                      background: "linear-gradient(135deg, #F6E5CB 0%, #EAD3B0 100%)",
+                      border: "1px solid rgba(246,229,203,0.92)",
+                      color: "#3A0B0E",
+                      fontSize: 8.5,
+                      fontWeight: 600,
+                      fontFamily: "var(--font-mono)",
+                      letterSpacing: "0.09em",
+                      textTransform: "uppercase",
+                      textDecoration: "none",
+                      whiteSpace: "nowrap",
+                      lineHeight: 1.2,
+                      boxShadow: "0 4px 12px rgba(0,0,0,0.32)",
+                    }}
+                  >
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" style={{ flexShrink: 0 }}>
+                      <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+                      <path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z" />
+                      <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+                    </svg>
+                    {reel.isStory ? "Follow @shaadi.pitara" : "Watch on Instagram"}
+                    <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} style={{ flexShrink: 0 }}>
+                      <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3" />
+                    </svg>
+                  </a>
+                )}
               </p>
             </div>
           )}
 
-          {/* Instagram CTA on Mobile (Filled champagne pill) / Horizontal Reel Thumbnail Navigation + CTA on Desktop */}
-          {isMobile ? (
-            <a
-              href={igHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{
-                width: "100%",
-                padding: "9px 16px",
-                borderRadius: 9999,
-                background: "linear-gradient(135deg, #F6E5CB 0%, #EAD3B0 100%)",
-                border: "1px solid rgba(246,229,203,0.92)",
-                color: "#3A0B0E",
-                fontSize: 10.5,
-                fontWeight: 600,
-                fontFamily: "var(--font-mono)",
-                letterSpacing: "0.14em",
-                textTransform: "uppercase",
-                textDecoration: "none",
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 8,
-                whiteSpace: "nowrap",
-                boxShadow: "0 6px 20px rgba(0,0,0,0.34)",
-              }}
-            >
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" style={{ flexShrink: 0 }}>
-                <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
-                <path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z" />
-                <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
-              </svg>
-              {reel.isStory ? "Follow @shaadi.pitara" : "Watch on Instagram"}
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} style={{ flexShrink: 0 }}>
-                <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3" />
-              </svg>
-            </a>
-          ) : (
+          {/* Horizontal Reel Thumbnail Navigation + CTA on Desktop (mobile uses inline pill above) */}
+          {!isMobile && (
             <>
               {reelsList.length > 1 && (
                 <div
@@ -1140,9 +1145,9 @@ export default function ReelVideoModal({
                   style={{
                     display: "flex",
                     alignItems: "center",
-                    gap: 10,
+                    gap: 12,
                     width: "100%",
-                    marginBottom: 14,
+                    marginBottom: 16,
                   }}
                 >
                   <button
@@ -1150,8 +1155,8 @@ export default function ReelVideoModal({
                     onClick={() => onNavigate(-1)}
                     aria-label="Previous reel"
                     style={{
-                      width: 34,
-                      height: 34,
+                      width: 38,
+                      height: 38,
                       borderRadius: "50%",
                       background: "rgba(212,184,150,0.08)",
                       border: "1px solid rgba(212,184,150,0.26)",
@@ -1172,7 +1177,7 @@ export default function ReelVideoModal({
                       e.currentTarget.style.borderColor = "rgba(212,184,150,0.26)";
                     }}
                   >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
                       <path d="M19 12H5M12 19l-7-7 7-7" />
                     </svg>
                   </button>
@@ -1184,7 +1189,7 @@ export default function ReelVideoModal({
                       minWidth: 0,
                       display: "flex",
                       alignItems: "center",
-                      gap: 8,
+                      gap: 10,
                       overflowX: "auto",
                       padding: "4px 2px",
                       scrollbarWidth: "none",
@@ -1212,9 +1217,9 @@ export default function ReelVideoModal({
                           aria-current={isActiveThumb ? "true" : undefined}
                           style={{
                             position: "relative",
-                            width: 48,
-                            height: 60,
-                            borderRadius: 8,
+                            width: 60,
+                            height: 76,
+                            borderRadius: 10,
                             overflow: "hidden",
                             padding: 0,
                             flexShrink: 0,
@@ -1270,8 +1275,8 @@ export default function ReelVideoModal({
                             >
                               <span
                                 style={{
-                                  width: 20,
-                                  height: 20,
+                                  width: 24,
+                                  height: 24,
                                   borderRadius: "50%",
                                   background: "rgba(246,229,203,0.92)",
                                   color: "#3A0B0E",
@@ -1281,7 +1286,7 @@ export default function ReelVideoModal({
                                   boxShadow: "0 2px 8px rgba(0,0,0,0.45)",
                                 }}
                               >
-                                <svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor" style={{ marginLeft: 1 }}>
+                                <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" style={{ marginLeft: 1 }}>
                                   <polygon points="6 4 20 12 6 20 6 4" />
                                 </svg>
                               </span>
@@ -1297,8 +1302,8 @@ export default function ReelVideoModal({
                     onClick={() => onNavigate(1)}
                     aria-label="Next reel"
                     style={{
-                      width: 34,
-                      height: 34,
+                      width: 38,
+                      height: 38,
                       borderRadius: "50%",
                       background: "rgba(212,184,150,0.08)",
                       border: "1px solid rgba(212,184,150,0.26)",
@@ -1319,7 +1324,7 @@ export default function ReelVideoModal({
                       e.currentTarget.style.borderColor = "rgba(212,184,150,0.26)";
                     }}
                   >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
                       <path d="M5 12h14M12 5l7 7-7 7" />
                     </svg>
                   </button>
@@ -1331,13 +1336,13 @@ export default function ReelVideoModal({
                 target="_blank"
                 rel="noopener noreferrer"
                 style={{
-                  marginTop: 2,
-                  padding: "10px 16px",
+                  marginTop: 4,
+                  padding: "11px 18px",
                   borderRadius: 4,
                   background: "rgba(212,184,150,0.1)",
                   border: "1px solid rgba(212,184,150,0.28)",
                   color: "var(--brand-gold)",
-                  fontSize: 11,
+                  fontSize: 11.5,
                   fontFamily: "var(--font-mono)",
                   letterSpacing: "0.14em",
                   textTransform: "uppercase",

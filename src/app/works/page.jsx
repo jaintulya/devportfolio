@@ -397,6 +397,7 @@ export default function WorkPage() {
       expandCardToModal({
         cardElement,
         reel,
+        reels: list,
         index: realIndex,
         totalCount: list.length,
         categoryLabel: catLabel,
