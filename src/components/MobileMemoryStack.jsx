@@ -109,7 +109,6 @@ const cardsData = [
     name: "Devarsh Jain",
     role: "Founder \u00b7 Wedding Content Creator",
     highlight: "\u201cA love for capturing moments turned into a way of preserving how weddings actually feel.\u201d",
-    content: "Traveling across India with a handheld camera and an open heart, crafting vertical cinema that celebrates who you truly are.",
     badge: "And this is only the beginning.",
   },
 ];
@@ -297,15 +296,17 @@ export default function MobileMemoryStack() {
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
-        minHeight: "100vh",
-        paddingTop: "24px",
-        paddingBottom: "16px",
+        minHeight: "100svh",
+        paddingTop: "56px",
+        paddingBottom: "22px",
+        paddingLeft: "12px",
+        paddingRight: "12px",
       }}
     >
       {/* Section header */}
-      <div style={{ marginBottom: "14px", textAlign: "center", color: "#fff", zIndex: 10, width: "100%", padding: "0 16px" }}>
-        <div style={{ fontSize: "9.5px", fontFamily: "var(--font-mono)", letterSpacing: "0.26em", color: "var(--brand-gold)", textTransform: "uppercase", marginBottom: "2px", opacity: 0.9 }}>Chronicles of Passion</div>
-        <h2 className="c-heading" style={{ fontSize: "clamp(26px, 7vw, 32px)", margin: "0 0 6px", lineHeight: 1.15, color: "#FEF5E6" }}>Our <i>Story</i></h2>
+      <div style={{ marginBottom: "8px", textAlign: "center", color: "#fff", zIndex: 10, width: "100%", padding: "0 12px" }}>
+        <div style={{ fontSize: "9px", fontFamily: "var(--font-mono)", letterSpacing: "0.26em", color: "var(--brand-gold)", textTransform: "uppercase", marginBottom: "2px", opacity: 0.9 }}>Chronicles of Passion</div>
+        <h2 className="c-heading" style={{ fontSize: "clamp(23px, 6.2vw, 30px)", margin: "0 0 2px", lineHeight: 1.12, color: "#FEF5E6" }}>Our <i>Story</i></h2>
       </div>
 
       {/* Phone frame wrapper */}
@@ -313,7 +314,7 @@ export default function MobileMemoryStack() {
         style={{
           position: "relative",
           width: "100%",
-          maxWidth: "390px",
+          maxWidth: "min(380px, 92vw)",
           margin: "0 auto",
           zIndex: 10,
           display: "flex",
@@ -322,12 +323,12 @@ export default function MobileMemoryStack() {
           backgroundColor: "#0a0a0a",
         }}
       >
-        {/* STORY CARD */}
+        {/* STORY CARD — tall adaptive IG Story proportions so Slide 10 (Founder) fits cleanly without clipping on any phone size */}
         <div
           style={{
             position: "relative",
             width: "100%",
-            height: "clamp(640px, 85vh, 760px)",
+            height: "clamp(520px, 76svh, 665px)",
             borderRadius: "20px 20px 6px 6px",
             overflow: "hidden",
             touchAction: "pan-y",
@@ -383,13 +384,13 @@ export default function MobileMemoryStack() {
               {/* Decorative inner frame */}
               <div aria-hidden="true" style={{ position: "absolute", inset: "6px", borderRadius: "14px 14px 3px 3px", border: "1px solid rgba(196,150,95,0.22)", pointerEvents: "none", zIndex: 2 }} />
 
-              {/* Founder photo */}
+              {/* Founder photo — flex-1 fills all remaining upper height so zero empty space shows below quote */}
               {c.isDevarsh && (
-                <div style={{ position: "relative", width: "100%", height: "300px", flexShrink: 0, overflow: "hidden" }}>
-                  <img src="/devimg.webp" alt="Devarsh Jain" loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 20%" }} />
+                <div style={{ position: "relative", width: "100%", flex: "1 1 0%", minHeight: "clamp(250px, 38svh, 390px)", overflow: "hidden" }}>
+                  <img src="/devimg.webp" alt="Devarsh Jain" loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 18%" }} />
                   <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: "50%", background: "linear-gradient(to bottom, transparent, #EFE1CA)" }} />
                   {/* Tags at bottom of image */}
-                  <div style={{ position: "absolute", bottom: "12px", left: "14px", right: "14px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                  <div style={{ position: "absolute", bottom: "10px", left: "14px", right: "14px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
                     <div style={{ padding: "4px 10px", borderRadius: "100px", background: "rgba(239,225,202,0.82)", backdropFilter: "blur(8px)", border: "1px solid rgba(196,150,95,0.35)", fontFamily: "var(--font-mono)", fontSize: "8.5px", letterSpacing: "0.14em", color: "#4A1216", textTransform: "uppercase", display: "flex", alignItems: "center", gap: 5 }}>
                       <span style={{ color: "#8E4822" }}>&#10022;</span><span>Founder &middot; Storyteller</span>
                     </div>
@@ -402,30 +403,30 @@ export default function MobileMemoryStack() {
               )}
 
               {/* Card body */}
-              <div style={{ padding: c.isDevarsh ? "12px 18px 18px" : "76px 18px 20px", display: "flex", flexDirection: "column", flex: 1, justifyContent: "center", gap: 0, position: "relative", zIndex: 3, overflowY: "auto" }}>
+              <div style={{ padding: c.isDevarsh ? "10px clamp(13px, 3.6vw, 17px) 12px" : "clamp(54px, 8svh, 64px) 15px 15px", display: "flex", flexDirection: "column", flex: c.isDevarsh ? "0 0 auto" : 1, justifyContent: "center", gap: 0, position: "relative", zIndex: 3, overflowY: c.isDevarsh ? "visible" : "auto" }}>
                 <div>
-                  <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "10px" }}>
-                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "9px", letterSpacing: "0.14em", textTransform: "uppercase", padding: "2.5px 8px", borderRadius: 100, background: "linear-gradient(135deg, rgba(196,150,95,0.18) 0%, rgba(58,11,14,0.08) 100%)", border: "1px solid rgba(196,150,95,0.35)", color: "#4A1216", fontWeight: 600 }}>{c.chapter}</span>
-                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "8.5px", letterSpacing: "0.1em", textTransform: "uppercase", color: "#7B272C", fontWeight: 500 }}>{c.tag}</span>
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: c.isDevarsh ? "clamp(5px, 1svh, 8px)" : "8px" }}>
+                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "8.5px", letterSpacing: "0.14em", textTransform: "uppercase", padding: "2px 7px", borderRadius: 100, background: "linear-gradient(135deg, rgba(196,150,95,0.18) 0%, rgba(58,11,14,0.08) 100%)", border: "1px solid rgba(196,150,95,0.35)", color: "#4A1216", fontWeight: 600 }}>{c.chapter}</span>
+                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "8px", letterSpacing: "0.1em", textTransform: "uppercase", color: "#7B272C", fontWeight: 500 }}>{c.tag}</span>
                   </div>
 
                   {c.name ? (
-                    <div style={{ marginBottom: "11px" }}>
-                      <h3 style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: "23px", fontWeight: 600, lineHeight: 1.2, margin: "0 0 4px", color: "#2C080B", letterSpacing: "-0.01em" }}>{c.name}</h3>
-                      <p style={{ fontFamily: "var(--font-mono)", fontSize: "9px", letterSpacing: "0.14em", color: "#7B272C", textTransform: "uppercase", margin: 0 }}>{c.role}</p>
+                    <div style={{ marginBottom: "clamp(5px, 1svh, 8px)" }}>
+                      <h3 style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: "clamp(18.5px, 4.9vw, 22px)", fontWeight: 600, lineHeight: 1.18, margin: "0 0 2px", color: "#2C080B", letterSpacing: "-0.01em" }}>{c.name}</h3>
+                      <p style={{ fontFamily: "var(--font-mono)", fontSize: "clamp(8px, 2.2vw, 9px)", letterSpacing: "0.14em", color: "#7B272C", textTransform: "uppercase", margin: 0 }}>{c.role}</p>
                     </div>
                   ) : (
-                    <h3 style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: "clamp(19px, 4.8vw, 23px)", fontWeight: 600, lineHeight: 1.22, letterSpacing: "-0.015em", margin: "0 0 10px", color: "#2C080B" }}>{c.heading}</h3>
+                    <h3 style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: "clamp(17px, 4.4vw, 21px)", fontWeight: 600, lineHeight: 1.2, letterSpacing: "-0.015em", margin: "0 0 8px", color: "#2C080B" }}>{c.heading}</h3>
                   )}
 
                   {c.highlight && (
-                    <div style={{ margin: "8px 0 12px", padding: "9px 13px", background: "linear-gradient(135deg, rgba(196,150,95,0.18) 0%, rgba(245,229,206,0.6) 100%)", borderLeft: "3px solid #8E4822", borderRadius: "0 8px 8px 0", boxShadow: "0 2px 6px rgba(91,23,27,0.06)" }}>
-                      <p style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: "13.5px", fontStyle: "italic", fontWeight: 500, lineHeight: 1.52, margin: 0, color: "#34070B", letterSpacing: "0.01em" }}>{c.highlight}</p>
+                    <div style={{ margin: c.isDevarsh ? "clamp(4px, 0.9svh, 7px) 0" : "6px 0 9px", padding: c.isDevarsh ? "clamp(6px, 1svh, 8px) 10px" : "7px 11px", background: "linear-gradient(135deg, rgba(196,150,95,0.18) 0%, rgba(245,229,206,0.6) 100%)", borderLeft: "3px solid #8E4822", borderRadius: "0 8px 8px 0", boxShadow: "0 2px 6px rgba(91,23,27,0.06)" }}>
+                      <p style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: "clamp(11.5px, 3.1vw, 13px)", fontStyle: "italic", fontWeight: 500, lineHeight: 1.42, margin: 0, color: "#34070B", letterSpacing: "0.01em" }}>{c.highlight}</p>
                     </div>
                   )}
 
                   {c.content && (
-                    <p style={{ fontSize: "13.5px", lineHeight: 1.62, margin: "0 0 12px", color: "rgba(58,11,14,0.92)", fontWeight: 400 }}>{c.content}</p>
+                    <p style={{ fontSize: c.isDevarsh ? "clamp(11.5px, 3.1vw, 13.5px)" : "clamp(12px, 3.2vw, 13px)", lineHeight: c.isDevarsh ? 1.46 : 1.52, margin: c.isDevarsh ? "0 0 clamp(6px, 1svh, 10px)" : "0 0 9px", color: "rgba(58,11,14,0.92)", fontWeight: 400 }}>{c.content}</p>
                   )}
 
                   {c.bullets && (
@@ -448,8 +449,8 @@ export default function MobileMemoryStack() {
                   )}
                 </div>
 
-                {/* Badge row — no Next button */}
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: "8px", borderTop: "1px solid rgba(196,150,95,0.28)", marginTop: "16px", gap: "10px" }}>
+                {/* Badge row — pinned cleanly at card footer */}
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: "8px", borderTop: "1px solid rgba(196,150,95,0.28)", marginTop: c.isDevarsh ? "10px" : "14px", gap: "10px", flexShrink: 0 }}>
                   <span style={{ fontFamily: "var(--font-mono)", fontSize: "8.5px", letterSpacing: "0.12em", color: "rgba(91,23,27,0.75)", textTransform: "uppercase", fontWeight: 600, lineHeight: 1.35 }}>{c.badge}</span>
                   {c.isDevarsh && (
                     <a href={`https://wa.me/919377150889?text=${encodeURIComponent("Hi Shaadi Pitara, I would like to enquire about your wedding services. Please share more details. Thank you!")}`} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} style={{ fontSize: "9px", fontFamily: "var(--font-mono)", letterSpacing: "0.08em", textTransform: "uppercase", color: "#4A1216", textDecoration: "none", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 14px", background: "rgba(196,150,95,0.18)", border: "1px solid rgba(196,150,95,0.4)", borderRadius: 100, whiteSpace: "nowrap", flexShrink: 0, lineHeight: 1 }}>
@@ -489,7 +490,7 @@ export default function MobileMemoryStack() {
             width: "100%",
             background: "#0a0a0a",
             borderRadius: "0 0 20px 20px",
-            padding: "8px 12px 10px",
+            padding: "6px 10px 8px",
             display: "flex",
             alignItems: "center",
             gap: 10,
@@ -497,8 +498,8 @@ export default function MobileMemoryStack() {
           }}
         >
           {/* Send message pill */}
-          <div style={{ flex: 1, height: 36, borderRadius: 100, border: "1.5px solid rgba(255,255,255,0.22)", display: "flex", alignItems: "center", padding: "0 16px", cursor: "text" }}>
-            <span style={{ fontSize: "14px", color: "rgba(255,255,255,0.5)", fontWeight: 400 }}>Send message</span>
+          <div style={{ flex: 1, height: 32, borderRadius: 100, border: "1.5px solid rgba(255,255,255,0.22)", display: "flex", alignItems: "center", padding: "0 14px", cursor: "text" }}>
+            <span style={{ fontSize: "12.5px", color: "rgba(255,255,255,0.5)", fontWeight: 400 }}>Send message</span>
           </div>
 
           {/* Icons container */}

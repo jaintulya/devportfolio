@@ -54,7 +54,6 @@ function ReelCoverflow({ reels, onOpen, getCatLabel }) {
       const tilt = Math.min(44 * ramp, 82) * Math.sign(offset);
       const zPos = 80 - 0.5 * width * ramp;
 
-      card.style.filter = `brightness(1)`;
       card.style.transform =
         `translateX(calc(-50% + ${offset * pitch}px)) translateZ(${zPos}px) rotateY(${-tilt}deg)`;
       const edge = Math.min(1, Math.max(0, count / 2 - distance));
@@ -223,7 +222,7 @@ function ReelCoverflow({ reels, onOpen, getCatLabel }) {
                 src={reel.poster}
                 alt={`${reel.title} — ${reel.couple || 'Wedding'} reel by Shaadi Pitara`}
                 draggable={false}
-                loading="lazy"
+                loading="eager"
                 decoding="async"
                 style={{
                   width: "100%",
@@ -242,9 +241,8 @@ function ReelCoverflow({ reels, onOpen, getCatLabel }) {
                   position: "absolute", top: "50%", left: "50%",
                   transform: "translate(-50%,-50%)",
                   width: 52, height: 52, borderRadius: "50%",
-                  background: "rgba(10,2,3,0.68)",
+                  background: "rgba(10,2,3,0.78)",
                   border: "1.5px solid rgba(212,184,150,0.7)",
-                  backdropFilter: "blur(6px)",
                   display: "flex", alignItems: "center", justifyContent: "center",
                   pointerEvents: "none", zIndex: 5,
                   transition: "transform 0.3s ease, border-color 0.3s ease",
@@ -449,6 +447,7 @@ export default function ReelShowcase() {
       expandCardToModal({
         cardElement: card,
         reel: r,
+        reels: allReels,
         index: realIndex,
         totalCount: allReels.length,
         categoryLabel: getCatLabel(r.category),

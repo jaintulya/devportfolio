@@ -177,8 +177,8 @@ export default function FilmBendStrip({ reels, onOpen, isMobile, onSeeMore }) {
 
       const transition = instant
         ? (blooming
-            ? "transform .72s cubic-bezier(.16, 1, .3, 1), opacity .55s ease, filter .55s ease"
-            : "transform .48s cubic-bezier(.22,.8,.2,1), opacity .4s ease, filter .4s ease")
+            ? "transform .72s cubic-bezier(.16, 1, .3, 1), opacity .55s ease"
+            : "transform .48s cubic-bezier(.22,.8,.2,1), opacity .4s ease")
         : "none";
 
       reels.forEach((_, i) => {
@@ -696,13 +696,13 @@ export default function FilmBendStrip({ reels, onOpen, isMobile, onSeeMore }) {
                 background: "linear-gradient(180deg, #1A0507 0%, #140406 100%)",
                 border: isCenter ? "1.5px solid rgba(212,184,150,0.22)" : "1px solid rgba(212,184,150,0.08)",
                 boxShadow: isCenter ? "0 20px 45px rgba(0,0,0,0.45)" : "0 8px 24px rgba(0,0,0,0.25)",
-                willChange: "transform, opacity, filter",
+                willChange: "transform, opacity",
                 pointerEvents: "auto",
                 opacity: 0,
                 transform: "translate(-50%,-50%) scale(0.5)",
               }}
             >
-              <img src={reel.poster} alt={`${reel.title} — ${reel.couple || 'Wedding'} reel by Shaadi Pitara`} loading="lazy" decoding="async" style={{
+              <img src={reel.poster} alt={`${reel.title} — ${reel.couple || 'Wedding'} reel by Shaadi Pitara`} loading="eager" decoding="async" style={{
                 width: "100%", height: "100%", objectFit: "cover",
                 transition: "transform 0.7s cubic-bezier(.23,1,.32,1), filter 0.5s ease",
                 transform: isCenter ? "scale(1)" : "scale(1.06)",
@@ -725,9 +725,8 @@ export default function FilmBendStrip({ reels, onOpen, isMobile, onSeeMore }) {
                   position: "absolute", top: "50%", left: "50%",
                   transform: "translate(-50%,-50%)", zIndex: 6,
                   width: 44, height: 44, borderRadius: "50%",
-                  background: "rgba(18, 3, 5, 0.75)",
+                  background: "rgba(18, 3, 5, 0.82)",
                   border: "1.5px solid rgba(212,184,150,0.75)",
-                  backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)",
                   boxShadow: "0 6px 20px rgba(0,0,0,0.6)",
                   display: "flex", alignItems: "center", justifyContent: "center",
                   cursor: "pointer",
@@ -769,8 +768,7 @@ export default function FilmBendStrip({ reels, onOpen, isMobile, onSeeMore }) {
             transform: "translateX(-50%)", zIndex: 20,
             padding: "10px 24px",
             display: "inline-flex", alignItems: "center", gap: 8,
-            background: "var(--brand-gold)", backdropFilter: "blur(12px)",
-            WebkitBackdropFilter: "blur(12px)",
+            background: "var(--brand-gold)",
             border: "1px solid var(--brand-gold)",
             color: "var(--brand-maroon-dark)",
             fontFamily: "var(--font-mono)", fontSize: 10, fontWeight: 600,
