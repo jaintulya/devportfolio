@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { gsap } from "gsap";
 import Image from "next/image";
 import { useRouter, usePathname } from "next/navigation";
 
@@ -32,41 +31,49 @@ export default function Navbar() {
         setActiveSection(initialId);
       }
     }
-  }, [pathname, isStandalone]);
+  }, [isStandalone]);
   const [scrolled, setScrolled] = useState(isStandalone);
+  const thresholdRef = useRef(730);
 
   useEffect(() => {
     if (isStandalone) {
       setScrolled(true);
       return;
     }
-    const onScroll = () => {
-      // Transition cleanly as soon as #reels reaches the top edge (prevents half-navbar cutoff on mobile 100svh)
+    const measureThreshold = () => {
+      // Cache threshold outside scroll loop to avoid synchronous getBoundingClientRect reflow per scroll tick
       const reelsEl = document.getElementById("reels");
       const heroEl = document.getElementById("hero");
-      const threshold = reelsEl
-        ? reelsEl.offsetTop - 24
-        : (heroEl ? heroEl.offsetHeight - 24 : (typeof window !== "undefined" ? window.innerHeight - 70 : 730));
-      setScrolled(window.scrollY >= threshold);
+      const spacerEl = document.getElementById("hero-scroll-spacer");
+      const reelsDocTop = reelsEl ? reelsEl.getBoundingClientRect().top + window.scrollY : 0;
+      const rawThreshold = reelsDocTop > 100
+        ? reelsDocTop - 24
+        : (spacerEl && spacerEl.offsetHeight > 100
+            ? spacerEl.offsetHeight - 24
+            : (heroEl && heroEl.offsetHeight > 100
+                ? heroEl.offsetHeight - 24
+                : (typeof window !== "undefined" ? window.innerHeight - 70 : 730)));
+      thresholdRef.current = Math.max(240, rawThreshold);
     };
-    window.addEventListener("scroll", onScroll, { passive: true });
+    const onScroll = () => {
+      const next = window.scrollY >= thresholdRef.current;
+      setScrolled((prev) => (prev === next ? prev : next));
+    };
+    const onResize = () => {
+      measureThreshold();
+      onScroll();
+    };
+    measureThreshold();
     onScroll();
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [pathname]);
-
-  // Entrance animation — capsule slides down from top only on initial first load (never delay on standalone pages)
-  useEffect(() => {
-    if (isStandalone) return;
-    if (typeof window !== "undefined" && sessionStorage.getItem("sp_loaded")) {
-      return;
-    }
-    const ctx = gsap.context(() => {
-      gsap.from(navRef.current, {
-        y: -60, opacity: 0, duration: 1.2, ease: "power3.out", delay: 0.5,
-      });
-    }, navRef);
-    return () => ctx.revert();
-  }, []);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onResize, { passive: true });
+    const timer = setTimeout(onResize, 350);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
+      clearTimeout(timer);
+    };
+  }, [isStandalone]);
 
   // Robust scroll-spy: probe which section straddles the 35% viewport mark
   // Works correctly in BOTH scroll directions (top→bottom and bottom→top)
@@ -92,6 +99,17 @@ export default function Navbar() {
     let rafId;
     let lastPath = typeof window !== "undefined" ? window.location.pathname : "/";
     let urlUpdateTimer = null;
+    let sectionBounds = [];
+
+    const measureSectionBounds = () => {
+      const sy = window.scrollY || window.pageYOffset;
+      sectionBounds = SECTIONS.map(({ id, path }) => {
+        const el = document.getElementById(id);
+        if (!el) return null;
+        const rect = el.getBoundingClientRect();
+        return { id, path, top: rect.top + sy, bottom: rect.bottom + sy };
+      }).filter(Boolean);
+    };
 
     const probe = () => {
       if (typeof window !== "undefined" && window.location.pathname.startsWith("/packages")) return;
@@ -110,7 +128,7 @@ export default function Navbar() {
             if (typeof window !== "undefined" && window.location.pathname !== "/") {
               window.history.replaceState(null, "", "/");
             }
-          }, 350);
+          }, 700);
         }
         return;
       }
@@ -125,36 +143,29 @@ export default function Navbar() {
             if (typeof window !== "undefined" && window.location.pathname !== "/contact") {
               window.history.replaceState(null, "", "/contact");
             }
-          }, 350);
+          }, 700);
         }
         return;
       }
 
-      // Probe Y: 35% down the viewport
-      const probeY = Math.min(vh * 0.35, 260);
+      // Probe document Y using cached bounds (zero getBoundingClientRect reflow during scroll)
+      if (!sectionBounds.length) measureSectionBounds();
+      const docProbeY = scrollY + Math.min(vh * 0.35, 260);
 
-      // Walk sections from bottom to top so the lowest one wins
       let matched = null;
-      for (let i = SECTIONS.length - 1; i >= 0; i--) {
-        const { id } = SECTIONS[i];
-        const el = document.getElementById(id);
-        if (!el) continue;
-        const rect = el.getBoundingClientRect();
-        // Section rect straddles the probe line
-        if (rect.top <= probeY && rect.bottom > probeY) {
-          matched = SECTIONS[i];
+      for (let i = sectionBounds.length - 1; i >= 0; i--) {
+        const s = sectionBounds[i];
+        if (s.top <= docProbeY && s.bottom > docProbeY) {
+          matched = s;
           break;
         }
       }
 
-      // Fallback: find the last section whose top is above probe
       if (!matched) {
-        for (let i = SECTIONS.length - 1; i >= 0; i--) {
-          const { id } = SECTIONS[i];
-          const el = document.getElementById(id);
-          if (!el) continue;
-          if (el.getBoundingClientRect().top <= probeY) {
-            matched = SECTIONS[i];
+        for (let i = sectionBounds.length - 1; i >= 0; i--) {
+          const s = sectionBounds[i];
+          if (s.top <= docProbeY) {
+            matched = s;
             break;
           }
         }
@@ -169,7 +180,7 @@ export default function Navbar() {
             if (typeof window !== "undefined" && window.location.pathname !== matched.path) {
               window.history.replaceState(null, "", matched.path);
             }
-          }, 350);
+          }, 700);
         }
       }
     };
@@ -193,11 +204,21 @@ export default function Navbar() {
       rafId = requestAnimationFrame(throttledProbe);
     };
 
+    const onResize = () => {
+      measureSectionBounds();
+      probe();
+    };
+
+    measureSectionBounds();
+    const boundsTimer = setTimeout(measureSectionBounds, 500);
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onResize, { passive: true });
     probe(); // run once on mount
 
     return () => {
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
+      clearTimeout(boundsTimer);
       clearTimeout(throttleTimer);
       clearTimeout(urlUpdateTimer);
       cancelAnimationFrame(rafId);
@@ -297,7 +318,7 @@ export default function Navbar() {
     { l: "Contact", path: "/contact", sectionId: "contact" },
   ];
 
-  const isHero = pathname === "/" && !scrolled;
+  const isHero = !isStandalone && !scrolled;
 
   return (
     <>
@@ -312,14 +333,15 @@ export default function Navbar() {
           width: auto;
           max-width: calc(100vw - 32px);
           border-radius: 100px;
-          background: rgba(26, 5, 7, 0.82);
-          backdrop-filter: blur(20px) saturate(1.3);
-          -webkit-backdrop-filter: blur(20px) saturate(1.3);
+          background: rgba(26, 5, 7, 0.84);
+          backdrop-filter: blur(18px) saturate(1.25);
+          -webkit-backdrop-filter: blur(18px) saturate(1.25);
           border: 1px solid rgba(212, 184, 150, 0.22);
           box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
           padding-left: env(safe-area-inset-left);
           padding-right: env(safe-area-inset-right);
-          transition: opacity 0.45s cubic-bezier(0.23, 1, 0.32, 1), transform 0.45s cubic-bezier(0.23, 1, 0.32, 1), background 0.4s ease, backdrop-filter 0.4s ease, box-shadow 0.4s ease, border-color 0.4s ease;
+          will-change: transform, opacity;
+          transition: opacity 0.35s cubic-bezier(0.23, 1, 0.32, 1), transform 0.35s cubic-bezier(0.23, 1, 0.32, 1);
         }
 
         /* On Web (Desktop > 1024px): Do not show navbar in Hero section; appear only starting from Work section */
@@ -327,19 +349,16 @@ export default function Navbar() {
           .main-navbar.nav-in-hero {
             opacity: 0 !important;
             pointer-events: none !important;
-            transform: translate(-50%, -30px) !important;
-            visibility: hidden;
+            transform: translate(-50%, -26px) !important;
+            visibility: hidden !important;
+            transition: opacity 0.32s cubic-bezier(0.23, 1, 0.32, 1), transform 0.32s cubic-bezier(0.23, 1, 0.32, 1), visibility 0s linear 0.32s;
           }
           .main-navbar.nav-scrolled {
             opacity: 1 !important;
             pointer-events: auto !important;
             transform: translate(-50%, 0) !important;
             visibility: visible;
-            background: rgba(26, 5, 7, 0.82) !important;
-            backdrop-filter: blur(20px) saturate(1.3) !important;
-            -webkit-backdrop-filter: blur(20px) saturate(1.3) !important;
-            border: 1px solid rgba(212, 184, 150, 0.22) !important;
-            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45) !important;
+            transition: opacity 0.35s cubic-bezier(0.23, 1, 0.32, 1), transform 0.35s cubic-bezier(0.23, 1, 0.32, 1), visibility 0s linear 0s;
           }
         }
 
@@ -361,9 +380,14 @@ export default function Navbar() {
             max-width: 100% !important;
             border-radius: 0 !important;
             border: none !important;
-            box-shadow: none !important;
+            border-bottom: 1px solid rgba(212, 184, 150, 0.12) !important;
+            background: rgba(26, 5, 7, 0.62) !important;
+            backdrop-filter: blur(14px) saturate(1.2) !important;
+            -webkit-backdrop-filter: blur(14px) saturate(1.2) !important;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2) !important;
             margin: 0 !important;
-            transition: opacity 0.4s cubic-bezier(0.23, 1, 0.32, 1), transform 0.4s cubic-bezier(0.23, 1, 0.32, 1), background 0.4s ease, backdrop-filter 0.4s ease, border-bottom 0.4s ease, box-shadow 0.4s ease;
+            will-change: transform, opacity;
+            transition: opacity 0.32s cubic-bezier(0.23, 1, 0.32, 1), transform 0.32s cubic-bezier(0.23, 1, 0.32, 1);
           }
           /* Completely hide navbar in Hero section on phone/mobile */
           .main-navbar.nav-in-hero {
@@ -371,18 +395,14 @@ export default function Navbar() {
             pointer-events: none !important;
             transform: translateY(-100%) !important;
             visibility: hidden !important;
+            transition: opacity 0.3s cubic-bezier(0.23, 1, 0.32, 1), transform 0.3s cubic-bezier(0.23, 1, 0.32, 1), visibility 0s linear 0.3s;
           }
           .main-navbar.nav-scrolled {
             opacity: 1 !important;
             pointer-events: auto !important;
             transform: translateY(0) !important;
             visibility: visible !important;
-            /* In other sections: subtle transparent dark backdrop blur for phone */
-            background: rgba(26, 5, 7, 0.55) !important;
-            backdrop-filter: blur(16px) saturate(1.2) !important;
-            -webkit-backdrop-filter: blur(16px) saturate(1.2) !important;
-            border-bottom: 1px solid rgba(212, 184, 150, 0.12) !important;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2) !important;
+            transition: opacity 0.32s cubic-bezier(0.23, 1, 0.32, 1), transform 0.32s cubic-bezier(0.23, 1, 0.32, 1), visibility 0s linear 0s;
           }
           .main-navbar.nav-transparent {
             background: transparent !important;
@@ -401,7 +421,7 @@ export default function Navbar() {
       <nav
         ref={navRef}
         aria-label="Main navigation"
-        className={`main-navbar ${scrolled || isStandalone ? "nav-scrolled" : ""} ${isHero && !isStandalone ? "nav-in-hero" : ""} ${mobileOpen ? "nav-transparent" : ""}`}
+        className={`main-navbar ${scrolled || isStandalone ? "nav-scrolled" : "nav-in-hero"} ${mobileOpen ? "nav-transparent" : ""}`}
       >
         <div style={{
           display: "flex",
