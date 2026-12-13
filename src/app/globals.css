@@ -18,6 +18,18 @@
   font-display: swap;
 }
 
+.sp-swash-cap {
+  font-family: 'SP Display Swash', 'Bodoni Moda', Georgia, serif;
+  font-style: italic;
+  font-weight: 500;
+  font-feature-settings: "swsh" 1, "liga" 1, "kern" 1;
+  font-variant-alternates: swash(1);
+  font-size: 1.13em;
+  padding-right: 0.04em;
+  display: inline-block;
+  line-height: 0.9;
+}
+
 /* ═══════════════════════════════════════════════════════════════════════
    SHAADI PITARA — BRAND DESIGN SYSTEM v2.0
    Premium Cinematic Wedding Content Studio
