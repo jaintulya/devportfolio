@@ -1,0 +1,616 @@
+/* Editorial Hero: v2 diagonal tilted vertical scrolling reel columns full-bleed + v16 maroon texture & centered/left typography */
+
+.sp-hero {
+  --sp-wine: #3a0b0e;
+  --sp-wine-deep: #240407;
+  --sp-cream: #f4e8d4;
+  --sp-champagne: #dfbd83;
+  --sp-display: 'Gloock', 'Cormorant Garamond', Georgia, serif;
+  --sp-script: 'Ballet', 'Alex Brush', cursive;
+  --sp-sans: 'Manrope', var(--font-body), Arial, sans-serif;
+
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100svh;
+  min-height: 540px;
+  overflow: hidden;
+  background-color: #3a0b0e;
+  color: var(--sp-cream);
+  font-family: var(--sp-sans);
+  user-select: none;
+}
+
+/* Signature ShaadiPitara maroon texture visible clearly across open space and gutters */
+.sp-hero-texture {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-color: #3a0b0e;
+  background-image:
+    radial-gradient(ellipse 68% 64% at 72% 48%, rgba(164, 52, 58, 0.22), transparent 72%),
+    radial-gradient(ellipse 56% 58% at 24% 52%, rgba(92, 16, 22, 0.28), transparent 74%),
+    url('/seamless-texture.webp');
+  background-repeat: no-repeat, no-repeat, repeat;
+  background-size: 100% 100%, 100% 100%, 540px 540px;
+  background-position: center, center, 0 0;
+  pointer-events: none;
+}
+
+/* Full-bleed tilted multi-column vertical scrolling stage — pure hardware plane without mask-image FBO pass so videos stay hardware-accelerated */
+.sp-hero-stage {
+  position: absolute;
+  inset: -12% -3% -12% -4%;
+  z-index: 1;
+  perspective: 1500px;
+  overflow: hidden;
+  transform: translateZ(0);
+  pointer-events: none;
+}
+
+@media (pointer: fine) {
+  .sp-hero-stage {
+    transition: transform 0.75s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+.sp-hero-wall {
+  position: absolute;
+  inset: -3% -2%;
+  display: grid;
+  grid-template-columns: repeat(9, minmax(100px, 1fr));
+  gap: clamp(9px, 1vw, 15px);
+  transform: rotateY(-15deg) rotateZ(-6.5deg) scale(1.06);
+  transform-origin: 54% 50%;
+}
+
+.sp-hero-column {
+  position: relative;
+  min-width: 0;
+  height: 116%;
+  margin-top: -8%;
+  overflow: hidden;
+  opacity: 0;
+}
+
+.sp-hero.sp-hero-ready .sp-hero-column {
+  animation: spColFadeIn 0.85s ease forwards;
+}
+
+@keyframes spColFadeIn {
+  to { opacity: 1; }
+}
+
+.sp-hero-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  will-change: transform;
+  animation: spHeroTravel var(--duration, 30s) linear infinite;
+  animation-direction: var(--direction, normal);
+}
+
+.sp-hero-paused .sp-hero-track {
+  animation-play-state: paused !important;
+  will-change: auto;
+}
+
+.sp-hero-paused .sp-hero-wall {
+  will-change: auto;
+}
+
+.sp-hero-set {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(9px, 1vw, 15px);
+  padding-bottom: clamp(9px, 1vw, 15px);
+}
+
+@keyframes spHeroTravel {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, -50%, 0); }
+}
+
+.sp-hero-reel {
+  position: relative;
+  flex: none;
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  border: 1.5px solid rgba(244, 220, 184, 0.30);
+  border-radius: clamp(8px, 0.9vw, 13px);
+  overflow: hidden;
+  background: linear-gradient(145deg, var(--tone1, #9c6b5d), var(--tone2, #382927));
+  contain: layout paint style;
+}
+
+.sp-hero-reel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: linear-gradient(145deg, rgba(244, 225, 203, 0.08), transparent 44%, rgba(30, 3, 7, 0.20));
+  pointer-events: none;
+}
+
+.sp-hero-reel-img,
+.sp-hero-reel-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.sp-hero-reel-img {
+  z-index: 1;
+}
+
+.sp-hero-reel-video {
+  z-index: 2;
+  transition: opacity 0.45s ease;
+  pointer-events: none;
+}
+
+/* Maroon editorial feather veil + top/bottom edge vignette (GPU gradient overlay, zero CSS mask-image overhead) */
+.sp-hero-edge-fade {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(58, 11, 14, 0.76) 0%,
+      rgba(58, 11, 14, 0.66) 24%,
+      rgba(58, 11, 14, 0.38) 44%,
+      rgba(58, 11, 14, 0.06) 64%,
+      transparent 80%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(36, 4, 7, 0.72) 0%,
+      rgba(36, 4, 7, 0.22) 9%,
+      transparent 19%,
+      transparent 81%,
+      rgba(36, 4, 7, 0.28) 91%,
+      rgba(26, 5, 7, 0.78) 100%
+    );
+}
+
+/* Editorial Typography Hierarchy & Colors */
+.sp-hero-copy {
+  position: absolute;
+  z-index: 8;
+  left: clamp(32px, 6.4vw, 110px);
+  top: 50%;
+  width: min(62vw, 880px);
+  max-width: 880px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.sp-hero-eyebrow {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 0.3em;
+  margin: 0 0 clamp(10px, 1.5vh, 18px) 0;
+  padding: 0;
+  white-space: nowrap;
+  text-transform: none !important;
+  font-variant: normal;
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+.sp-hero-eyebrow-every {
+  display: inline-block;
+  font-family: 'Pinyon Script', 'Cormorant Garamond', Georgia, serif;
+  font-size: clamp(52px, 5.2vw, 76px);
+  font-weight: 400;
+  font-style: normal;
+  line-height: 0.86;
+  letter-spacing: 0.01em;
+  text-transform: none !important;
+  font-variant: normal;
+  color: #f0ca91;
+  transform: rotate(-3deg) translateY(0.04em);
+  padding: 0.04em 0.08em 0.04em 0.04em;
+  text-shadow: 1px 1px 0 #5b2322, 0 4px 18px rgba(18, 0, 4, 0.92);
+}
+
+.sp-hero-eyebrow-rest {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: clamp(29px, 2.9vw, 42px);
+  font-weight: 500;
+  font-style: normal;
+  line-height: 1.26;
+  letter-spacing: 0.012em;
+  text-transform: none !important;
+  font-variant: normal;
+  color: #fff2db;
+  text-shadow: 0 2px 14px rgba(18, 0, 4, 0.92), 0 1px 3px rgba(18, 0, 4, 0.95);
+}
+
+.sp-hero-headline {
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  font-family: var(--sp-display);
+  font-weight: 400;
+  line-height: 0.86;
+}
+
+.sp-hero-story-line {
+  display: block;
+  overflow: visible;
+  padding: 0.02em 0.1em 0.16em 0;
+  margin-left: 0;
+}
+
+.sp-hero-story-line > span {
+  display: inline-block;
+  padding-left: 0.035em;
+  font-family: var(--sp-display);
+  font-size: clamp(130px, 16vw, 240px);
+  font-weight: 400;
+  font-style: italic;
+  letter-spacing: -0.05em;
+  line-height: 0.85;
+  color: #fff2db;
+  text-shadow:
+    1px 1px 0 #7a3431,
+    2px 2px 0 #732f2d,
+    3px 3px 0 #6b2928,
+    4px 4px 0 #622424,
+    5px 5px 0 #591f20,
+    6px 6px 0 #4f1a1b,
+    7px 7px 0 #451517,
+    8px 8px 0 #3a1013,
+    10px 12px 18px rgba(14, 1, 3, 0.62);
+  opacity: 0;
+  transform: translateY(58px) rotate(-3deg);
+  transform-origin: left bottom;
+}
+
+.sp-hero-manifesto {
+  margin: clamp(30px, 4.2vh, 48px) 0 0 0;
+  max-width: 660px;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: clamp(24px, 2.35vw, 34px);
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0.012em;
+  color: #fff2de;
+  text-shadow: 0 2px 14px rgba(18, 0, 4, 0.92), 0 1px 3px rgba(18, 0, 4, 0.95);
+  opacity: 0;
+  transform: translateY(18px);
+}
+
+.sp-hero-closing {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25em;
+  margin: clamp(10px, 1.5vh, 18px) 0 0 0;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(20px);
+}
+
+.sp-hero-we-tell {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: clamp(34px, 3.8vw, 54px);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: 0.012em;
+  color: #fff2de;
+  text-shadow: 0 2px 14px rgba(18, 0, 4, 0.92), 0 1px 3px rgba(18, 0, 4, 0.95);
+}
+
+.sp-hero-yours {
+  display: inline-block;
+  font-family: var(--sp-script);
+  font-size: clamp(88px, 10.2vw, 150px);
+  font-weight: 400;
+  line-height: 0.74;
+  letter-spacing: -0.01em;
+  color: #f0ca91;
+  transform: rotate(-5deg) translateY(0.11em);
+  padding: 0 0.14em 0.1em 0;
+  text-shadow: 1px 1px 0 #5b2322, 2px 2px 0 rgba(70, 22, 24, 0.62), 0 4px 18px rgba(18, 0, 4, 0.92);
+}
+
+.sp-hero-flourish {
+  display: block;
+  width: clamp(150px, 18.5vw, 265px);
+  height: 20px;
+  margin: -2px 0 0 clamp(142px, 17.5vw, 260px);
+  overflow: visible;
+  opacity: 0;
+}
+
+.sp-hero-flourish path {
+  fill: none;
+  stroke: #e8c088;
+  stroke-width: 1.55;
+  stroke-linecap: round;
+  stroke-dasharray: 260;
+  stroke-dashoffset: 260;
+  filter: drop-shadow(0 2px 6px rgba(18, 0, 4, 0.85));
+}
+
+/* Entrance choreography after Preloader finishes */
+.sp-hero.sp-hero-ready .sp-hero-eyebrow {
+  animation: spHeroFadeUp 0.75s 0.14s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+.sp-hero.sp-hero-ready .sp-hero-story-line > span {
+  animation: spHeroStoryIn 1s 0.28s cubic-bezier(0.2, 0.78, 0.2, 1) forwards;
+}
+@keyframes spHeroStoryIn {
+  to { opacity: 1; transform: translateY(0) rotate(0); }
+}
+
+.sp-hero.sp-hero-ready .sp-hero-manifesto {
+  animation: spHeroFadeUp 0.8s 0.52s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+.sp-hero.sp-hero-ready .sp-hero-closing {
+  animation: spHeroFadeUp 0.85s 0.66s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+@keyframes spHeroFadeUp {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.sp-hero.sp-hero-ready .sp-hero-flourish {
+  animation: spHeroFadeIn 0.6s 0.84s forwards;
+}
+@keyframes spHeroFadeIn {
+  to { opacity: 1; }
+}
+.sp-hero.sp-hero-ready .sp-hero-flourish path {
+  animation: spHeroFlourish 1.05s 0.82s ease forwards;
+}
+@keyframes spHeroFlourish {
+  to { stroke-dashoffset: 0; }
+}
+
+/* Tablet */
+@media (max-width: 1100px) {
+  .sp-hero-stage {
+    inset: -12% -3% -12% -5%;
+  }
+  .sp-hero-wall {
+    grid-template-columns: repeat(8, minmax(95px, 1fr));
+  }
+  .sp-hero-copy {
+    left: 5vw;
+    width: 68vw;
+    max-width: 680px;
+  }
+  .sp-hero-eyebrow-every {
+    font-size: clamp(44px, 4.8vw, 60px);
+  }
+  .sp-hero-eyebrow-rest {
+    font-size: clamp(25px, 2.7vw, 33px);
+  }
+  .sp-hero-story-line > span {
+    font-size: clamp(98px, 14vw, 168px);
+    text-shadow:
+      1px 1px 0 #7a3431,
+      2px 2px 0 #702d2b,
+      3px 3px 0 #652625,
+      4px 4px 0 #591f20,
+      5px 5px 0 #4d191b,
+      6px 6px 0 #3f1215,
+      8px 10px 14px rgba(14, 1, 3, 0.6);
+  }
+  .sp-hero-manifesto {
+    font-size: clamp(20px, 2.3vw, 26px);
+  }
+  .sp-hero-we-tell {
+    font-size: clamp(29px, 3.5vw, 41px);
+  }
+  .sp-hero-yours {
+    font-size: clamp(72px, 9vw, 108px);
+  }
+  .sp-hero-flourish {
+    margin-left: clamp(114px, 15vw, 195px);
+  }
+}
+
+/* Mobile: full-bleed diagonal vertical reel columns + larger vertically & horizontally centered editorial typography */
+@media (max-width: 760px) {
+  .sp-hero {
+    min-height: 540px;
+  }
+  .sp-hero-stage {
+    inset: -8% -22% -8% -22%;
+    perspective: 1100px;
+  }
+  .sp-hero-edge-fade {
+    background:
+      radial-gradient(
+        ellipse 94% 40% at 50% 50%,
+        rgba(58, 11, 14, 0.84) 0%,
+        rgba(58, 11, 14, 0.72) 46%,
+        rgba(58, 11, 14, 0.16) 78%,
+        transparent 100%
+      ),
+      linear-gradient(
+        180deg,
+        rgba(36, 4, 7, 0.72) 0%,
+        transparent 16%,
+        transparent 84%,
+        rgba(26, 5, 7, 0.78) 100%
+      );
+  }
+  .sp-hero-wall {
+    grid-template-columns: repeat(6, minmax(80px, 1fr));
+    gap: 8px;
+    transform: rotateY(-10deg) rotateZ(-5deg) scale(1.04);
+    transform-origin: 50% 50%;
+  }
+  .sp-hero-column {
+    height: 116%;
+    margin-top: -8%;
+  }
+  .sp-hero-set {
+    gap: 8px;
+    padding-bottom: 8px;
+  }
+  .sp-hero-reel {
+    border-width: 1.5px;
+    border-radius: 9px;
+  }
+  .sp-hero-copy {
+    left: 50%;
+    right: auto;
+    top: 50%;
+    bottom: auto;
+    width: min(94vw, 640px);
+    max-width: 94vw;
+    transform: translate(-50%, -50%);
+    text-align: center;
+  }
+  .sp-hero-eyebrow {
+    justify-content: center;
+    gap: 0.28em;
+    margin: 0 auto clamp(8px, 1.4vh, 16px);
+  }
+  .sp-hero-eyebrow-every {
+    font-size: clamp(44px, 11.4vw, 60px);
+  }
+  .sp-hero-eyebrow-rest {
+    font-size: clamp(25px, 6.4vw, 34px);
+  }
+  .sp-hero-headline {
+    line-height: 0.85;
+  }
+  .sp-hero-story-line {
+    padding: 0.02em 0.04em 0.14em;
+    margin-left: -0.04em;
+  }
+  .sp-hero-story-line > span {
+    padding-left: 0;
+    font-size: clamp(102px, 27vw, 182px);
+    line-height: 0.86;
+    letter-spacing: -0.055em;
+    text-shadow:
+      1px 1px 0 #7a3431,
+      2px 2px 0 #6e2b2a,
+      3px 3px 0 #602223,
+      4px 4px 0 #521a1c,
+      5px 5px 0 #421215,
+      7px 9px 14px rgba(14, 1, 3, 0.62);
+    transform-origin: center bottom;
+  }
+  .sp-hero-manifesto {
+    font-size: clamp(22px, 6vw, 30px);
+    margin: clamp(22px, 3vh, 30px) auto 0;
+    max-width: 540px;
+  }
+  .sp-hero-closing {
+    justify-content: center;
+    margin: 6px 0 0;
+    gap: 0.2em;
+  }
+  .sp-hero-we-tell {
+    font-size: clamp(30px, 7.8vw, 46px);
+  }
+  .sp-hero-yours {
+    font-size: clamp(86px, 22vw, 134px);
+    padding-right: 0.14em;
+  }
+  .sp-hero-flourish {
+    width: clamp(132px, 35vw, 208px);
+    height: 15px;
+    margin: -1px auto 0;
+    transform: translateX(18px);
+  }
+}
+
+@media (max-width: 390px) {
+  .sp-hero-stage {
+    inset: -8% -28% -8% -28%;
+  }
+  .sp-hero-copy {
+    width: 95vw;
+    max-width: 95vw;
+  }
+  .sp-hero-eyebrow {
+    margin-bottom: 7px;
+  }
+  .sp-hero-eyebrow-every {
+    font-size: 42px;
+  }
+  .sp-hero-eyebrow-rest {
+    font-size: 23.5px;
+  }
+  .sp-hero-story-line > span {
+    font-size: clamp(92px, 25vw, 110px);
+  }
+  .sp-hero-manifesto {
+    font-size: 20.5px;
+    margin-top: 18px;
+  }
+  .sp-hero-we-tell {
+    font-size: 25.5px;
+  }
+  .sp-hero-yours {
+    font-size: 76px;
+  }
+  .sp-hero-flourish {
+    width: 120px;
+    height: 13px;
+  }
+}
+
+@media (max-height: 680px) and (max-width: 760px) {
+  .sp-hero {
+    min-height: 480px;
+  }
+  .sp-hero-eyebrow-every {
+    font-size: 36px;
+  }
+  .sp-hero-eyebrow-rest {
+    font-size: 20px;
+  }
+  .sp-hero-story-line > span {
+    font-size: clamp(82px, 22vw, 106px);
+  }
+  .sp-hero-manifesto {
+    font-size: 17.5px;
+    margin-top: 12px;
+  }
+  .sp-hero-we-tell {
+    font-size: 22.5px;
+  }
+  .sp-hero-yours {
+    font-size: 68px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-hero-track {
+    animation: none !important;
+    transform: translate3d(0, -18%, 0);
+  }
+  .sp-hero-column,
+  .sp-hero-eyebrow,
+  .sp-hero-story-line > span,
+  .sp-hero-manifesto,
+  .sp-hero-closing,
+  .sp-hero-flourish {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+  }
+  .sp-hero-flourish path {
+    stroke-dashoffset: 0 !important;
+  }
+}
