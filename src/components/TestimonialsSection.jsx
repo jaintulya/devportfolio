@@ -15,8 +15,8 @@ const testimonials = [
   },
   {
     id: 2,
-    name: "Sofia & Marco",
-    location: "Tuscany, Italy",
+    name: "Raj & Neel",
+    location: "Mumbai, Maharashtra",
     quote: "We couldn't be happier with the films Devarsh created for us. He was professional, friendly, and made everyone feel comfortable. The final product was beyond our expectations.",
     image: "https://images.unsplash.com/photo-1519225421980-715cb0215aed?w=400&h=400&fit=crop",
   },

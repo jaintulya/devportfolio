@@ -190,9 +190,9 @@ export default function Home() {
       },
       {
         '@type': 'Review',
-        author: { '@type': 'Person', name: 'Sofia & Marco' },
+        author: { '@type': 'Person', name: 'Raj & Neel' },
         reviewBody: 'We couldn’t be happier with the films Devarsh created for us. He was professional, friendly, and made everyone feel comfortable. The final product was beyond our expectations.',
-        contentLocation: { '@type': 'Place', name: 'Tuscany, Italy' },
+        contentLocation: { '@type': 'Place', name: 'Mumbai, Maharashtra' },
       },
       {
         '@type': 'Review',
