@@ -12,7 +12,6 @@ import TestimonialsSection from "@/components/TestimonialsSection";
 import FAQSection from "@/components/FAQSection";
 import ContactSection from "@/components/ContactSection";
 import Footer from "@/components/Footer";
-import BookCTA from "@/components/BookCTA";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { getQualityTier } from "@/lib/quality";
 
@@ -79,7 +78,7 @@ export default function Home() {
 
   const [heroActive, setHeroActive] = useState(true);
 
-  // Monitor hero visibility efficiently using IntersectionObserver (zero scroll lag)
+  // Monitor hero visibility cleanly once #content-sections completely covers it (threshold: 0 avoids mid-scroll fade/hitch)
   useEffect(() => {
     const spacer = document.getElementById("hero-scroll-spacer");
     if (!spacer) return;
@@ -87,7 +86,7 @@ export default function Home() {
       ([entry]) => {
         setHeroActive(entry.isIntersecting);
       },
-      { threshold: 0.05 }
+      { threshold: 0 }
     );
     observer.observe(spacer);
     return () => observer.disconnect();
@@ -231,7 +230,7 @@ export default function Home() {
         <FilmGrain />
         <Navbar />
         <main id="main-content" style={{ position: "relative", zIndex: 1, overflow: "visible" }}>
-          {/* 1. Rock-solid Fixed Hero Layer: Hidden once scrolled past hero to never bleed into footer */}
+          {/* 1. Fixed Hero Layer: keep GPU layer warm via opacity/zIndex so return scroll has zero bitmap eviction lag */}
           <div
             id="hero-fixed-container"
             style={{
@@ -240,14 +239,12 @@ export default function Home() {
               left: 0,
               width: "100%",
               height: "100svh",
-              zIndex: 1,
-              visibility: heroActive ? "visible" : "hidden",
-              pointerEvents: heroActive ? "auto" : "none",
+              zIndex: heroActive ? 1 : -1,
               opacity: heroActive ? 1 : 0,
-              transition: "opacity 0.2s ease, visibility 0.2s ease",
+              pointerEvents: heroActive ? "auto" : "none",
             }}
           >
-            <HeroSection />
+            <HeroSection active={heroActive} />
           </div>
 
           {/* 2. Scroll Spacer: Exactly 100svh so the page scrolls 1 viewport height while content rises */}
@@ -364,7 +361,6 @@ export default function Home() {
           </div>
         </main>
       </SmoothScroll>
-      <BookCTA />
     </>
   );
 }

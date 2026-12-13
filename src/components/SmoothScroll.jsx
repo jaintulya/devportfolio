@@ -18,10 +18,10 @@ export default function SmoothScroll({ children, onScroll }) {
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const lenis = new Lenis({
-      duration: prefersReducedMotion ? 0.01 : 1.15,
+      duration: prefersReducedMotion ? 0.01 : 0.95,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: !prefersReducedMotion,
-      touchMultiplier: 1.5,
+      touchMultiplier: 1.35,
     });
     lenisRef.current = lenis;
     window.__lenis = lenis;
@@ -62,20 +62,18 @@ export default function SmoothScroll({ children, onScroll }) {
     };
     document.addEventListener('click', handleDocClick);
 
-    // Debounced resize observer
+    // Only refresh ScrollTrigger on actual viewport width changes (never mid-scroll body resizes)
     let refreshTimeout;
+    let lastWidth = window.innerWidth;
     const handleResize = () => {
+      if (window.innerWidth === lastWidth) return;
+      lastWidth = window.innerWidth;
       clearTimeout(refreshTimeout);
       refreshTimeout = setTimeout(() => {
         ScrollTrigger.refresh();
       }, 150);
     };
 
-    let resizeObserver;
-    if ('ResizeObserver' in window) {
-      resizeObserver = new ResizeObserver(handleResize);
-      resizeObserver.observe(document.body);
-    }
     window.addEventListener('resize', handleResize);
 
     const handleLoad = () => ScrollTrigger.refresh();
@@ -102,7 +100,6 @@ export default function SmoothScroll({ children, onScroll }) {
       document.removeEventListener('click', handleDocClick);
       window.removeEventListener('load', handleLoad);
       window.removeEventListener('resize', handleResize);
-      if (resizeObserver) resizeObserver.disconnect();
       clearTimeout(refreshTimeout);
       if (!isTouch) {
         window.removeEventListener('mousemove', handleMove);
