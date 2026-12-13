@@ -335,11 +335,11 @@
 
 .sp-hero-flourish {
   position: absolute;
-  left: 0;
-  top: 100%;
+  left: 48%;
+  top: calc(100% + 0.08em);
   display: block;
-  width: 112%;
-  height: 0.72em;
+  width: 68%;
+  height: 0.14em;
   margin: 0;
   overflow: visible;
   opacity: 0;
@@ -348,8 +348,8 @@
 
 .sp-hero-flourish path {
   fill: none;
-  stroke: #f0ca91;
-  stroke-width: 1.75;
+  stroke: #e8c088;
+  stroke-width: 1.55;
   stroke-linecap: round;
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
