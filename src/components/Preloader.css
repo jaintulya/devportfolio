@@ -189,20 +189,10 @@
   animation: spWaitingBreathe 2.6s ease-in-out infinite !important;
 }
 
-/* Phase 5: Smooth curtain reveal -> Preloader curtain slides upward */
+/* Phase 5: Smooth curtain reveal -> Preloader curtain slides upward cleanly over static Hero */
 .sp-gold-overlay.sp-phase-exiting {
   transform: translateY(-100%);
   transition: transform 0.60s cubic-bezier(0.77, 0, 0.175, 1);
-}
-
-/* Synchronized rise of the homepage hero section */
-body.sp-preloader-active #hero-fixed-container {
-  transform: translateY(40px);
-  transition: transform 0.60s cubic-bezier(0.77, 0, 0.175, 1);
-}
-
-body.sp-preloader-exiting #hero-fixed-container {
-  transform: translateY(0px) !important;
 }
 
 /* ==========================================================================

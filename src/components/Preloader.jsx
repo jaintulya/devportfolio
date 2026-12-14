@@ -3,22 +3,8 @@
 import { useState, useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import LogoContourSVG from "./LogoContourSVG";
+import { getVisitHeroConfig, getInitialVisibleHeroMedia } from "@/lib/heroWallSeed";
 import "./Preloader.css";
-
-const HERO_CORE_CODES = [
-  "Dd3-RGgT8Ry",
-  "DfMvmhVzEyr",
-  "Dgm_bvXMfNK",
-  "Df4tDmzsE6k",
-  "DSZXCFsjEw-",
-  "DgteaanBYvf",
-  "DfEFeBDoc0Q",
-  "Dgj87fBh2N9",
-  "Dgg1iqeolh4",
-  "DgsjUzhqHZS",
-  "DgPs-62T10W",
-  "DgeTy0OIKhS",
-];
 
 function isAuditBot() {
   if (typeof window === "undefined") return false;
@@ -108,21 +94,29 @@ export default function Preloader() {
     document.documentElement.style.overflow = "hidden";
     document.body.classList.add("sp-preloader-active");
 
-    // 3. Light Critical-First Gate + Best-Effort Background Warmup (never locks user out on slow network)
-    const isMobile = window.innerWidth <= 768;
+    // 3. Light Critical-First Gate + Screen-1 Only Warmup (zero off-screen video downloads)
+    const w = window.innerWidth;
+    const viewportMode = w <= 760 ? "mobile" : w <= 1100 ? "tablet" : "desktop";
+    let heroThumbUrls = [];
+    let heroVideoUrls = [];
+    if (isHomeRoot) {
+      const { wallSeed, maskStep } = getVisitHeroConfig();
+      const { thumbCodes, videoCodes } = getInitialVisibleHeroMedia(viewportMode, wallSeed, maskStep);
+      heroThumbUrls = thumbCodes.map((code) => `/thumbnails/${code}.webp`);
+      heroVideoUrls = videoCodes.map((code) => `/reels/hero/${code}.mp4`);
+    }
+
     const requiredImages = [
       "/navlogo-exact.webp",
       "/seamless-texture.webp",
-      ...(isHomeRoot
-        ? HERO_CORE_CODES.slice(0, isMobile ? 8 : 12).map((code) => `/thumbnails/${code}.webp`)
-        : []),
+      ...heroThumbUrls,
     ];
 
     const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
     const isSlowConn = Boolean(conn?.saveData || /2g|3g/.test(conn?.effectiveType || ""));
     const warmupVideos =
       isHomeRoot && !isSlowConn && navigator.onLine !== false
-        ? HERO_CORE_CODES.slice(0, isMobile ? 6 : 10).map((code) => `/reels/hero/${code}.mp4`)
+        ? heroVideoUrls
         : [];
 
     let criticalImagesDone = false;
@@ -206,7 +200,7 @@ export default function Preloader() {
       });
     }
 
-    // Best-effort silent Hero clip cache warmup on good connections (non-blocking)
+    // Best-effort silent cache warmup ONLY for exact initial Screen-1 visible videos
     warmupVideos.forEach((url) => {
       fetch(url, { cache: "force-cache", signal: abortController.signal })
         .then((res) => (res.ok ? res.arrayBuffer() : null))

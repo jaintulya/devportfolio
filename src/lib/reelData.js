@@ -316,6 +316,25 @@ const fixedViralReels = [
 const rotatingArchiveByCategory = {
   "editorial": [
     {
+      "id": "Dg4P4PdTfr5",
+      "sc": "Dg4P4PdTfr5",
+      "category": "editorial",
+      "title": "You & Me Forever",
+      "couple": "You & Me Forever",
+      "location": "India",
+      "description": "Crimson heritage bridal portraiture & timeless wedding couture details captured effortlessly ❤️♾️",
+      "viewsNum": 33900,
+      "views": "33.9K",
+      "isFixed": false,
+      "vercelHero": false,
+      "brandLogo": "SP",
+      "isCkp": false,
+      "aspect": "9:16",
+      "poster": "/thumbnails/Dg4P4PdTfr5.webp",
+      "videoUrl": "https://res.cloudinary.com/dvlbmmboc/video/upload/v1797246647/shaadipitara/reels/Dg4P4PdTfr5.mp4",
+      "embedUrl": "https://www.instagram.com/reel/Dg4P4PdTfr5/"
+    },
+    {
       "id": "DdgURc9z5DC",
       "sc": "DdgURc9z5DC",
       "category": "editorial",
@@ -507,6 +526,25 @@ const rotatingArchiveByCategory = {
     }
   ],
   "varmala": [
+    {
+      "id": "Dg6_x06z6Il",
+      "sc": "Dg6_x06z6Il",
+      "category": "varmala",
+      "title": "When Your Love Lights Up",
+      "couple": "When Your Love Lights Up",
+      "location": "India",
+      "description": "Joined hands beneath glowing fireworks turning a grand destination varmala into pure magic ✨🤍",
+      "viewsNum": 8932,
+      "views": "8,932",
+      "isFixed": false,
+      "vercelHero": false,
+      "brandLogo": "SP",
+      "isCkp": false,
+      "aspect": "9:16",
+      "poster": "/thumbnails/Dg6_x06z6Il.webp",
+      "videoUrl": "https://res.cloudinary.com/dvlbmmboc/video/upload/v1797246643/shaadipitara/reels/Dg6_x06z6Il.mp4",
+      "embedUrl": "https://www.instagram.com/reel/Dg6_x06z6Il/"
+    },
     {
       "id": "DfejwfszC4C",
       "sc": "DfejwfszC4C",
@@ -1376,6 +1414,25 @@ const rotatingArchiveByCategory = {
     }
   ],
   "moment": [
+    {
+      "id": "Dg65li2MijV",
+      "sc": "Dg65li2MijV",
+      "category": "moment",
+      "title": "The Beauty of Anand Karaj",
+      "couple": "The Beauty of Anand Karaj",
+      "location": "India",
+      "description": "Sacred laavan footsteps & heartfelt family blessings during a dreamy Anand Karaj ceremony 🤍🙏🏻",
+      "viewsNum": 5183,
+      "views": "5,183",
+      "isFixed": false,
+      "vercelHero": false,
+      "brandLogo": "SP",
+      "isCkp": false,
+      "aspect": "9:16",
+      "poster": "/thumbnails/Dg65li2MijV.webp",
+      "videoUrl": "https://res.cloudinary.com/dvlbmmboc/video/upload/v1797246645/shaadipitara/reels/Dg65li2MijV.mp4",
+      "embedUrl": "https://www.instagram.com/reel/Dg65li2MijV/"
+    },
     {
       "id": "DgemRIzTA_T",
       "sc": "DgemRIzTA_T",

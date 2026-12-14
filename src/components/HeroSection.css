@@ -37,12 +37,11 @@
   pointer-events: none;
 }
 
-/* Full-bleed tilted multi-column vertical scrolling stage — pure hardware plane without mask-image FBO pass so videos stay hardware-accelerated */
+/* Full-bleed tilted multi-column vertical scrolling stage — pure 2D GPU composite plane */
 .sp-hero-stage {
   position: absolute;
   inset: -12% -3% -12% -4%;
   z-index: 1;
-  perspective: 1500px;
   overflow: hidden;
   transform: translateZ(0);
   pointer-events: none;
@@ -58,9 +57,9 @@
   position: absolute;
   inset: -3% -2%;
   display: grid;
-  grid-template-columns: repeat(9, minmax(100px, 1fr));
-  gap: clamp(9px, 1vw, 15px);
-  transform: rotateY(-15deg) rotateZ(-6.5deg) scale(1.06);
+  grid-template-columns: repeat(7, minmax(130px, 1fr));
+  gap: clamp(11px, 1.15vw, 18px);
+  transform: rotateZ(-6.5deg) scale(1.06);
   transform-origin: 54% 50%;
 }
 
@@ -70,15 +69,7 @@
   height: 116%;
   margin-top: -8%;
   overflow: hidden;
-  opacity: 0;
-}
-
-.sp-hero.sp-hero-ready .sp-hero-column {
-  animation: spColFadeIn 0.85s ease forwards;
-}
-
-@keyframes spColFadeIn {
-  to { opacity: 1; }
+  opacity: 1;
 }
 
 .sp-hero-track {
@@ -94,6 +85,7 @@
   animation-direction: var(--direction, normal);
 }
 
+.sp-hero:not(.sp-hero-ready) .sp-hero-track,
 .sp-hero-paused .sp-hero-track {
   animation-play-state: paused !important;
   will-change: auto;
@@ -106,8 +98,8 @@
 .sp-hero-set {
   display: flex;
   flex-direction: column;
-  gap: clamp(9px, 1vw, 15px);
-  padding-bottom: clamp(9px, 1vw, 15px);
+  gap: clamp(11px, 1.15vw, 18px);
+  padding-bottom: clamp(11px, 1.15vw, 18px);
 }
 
 @keyframes spHeroTravel {
@@ -125,15 +117,6 @@
   overflow: hidden;
   background: linear-gradient(145deg, var(--tone1, #9c6b5d), var(--tone2, #382927));
   contain: layout paint style;
-}
-
-.sp-hero-reel::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  background: linear-gradient(145deg, rgba(244, 225, 203, 0.08), transparent 44%, rgba(30, 3, 7, 0.20));
-  pointer-events: none;
 }
 
 .sp-hero-reel-img,
@@ -204,8 +187,6 @@
   white-space: nowrap;
   text-transform: none !important;
   font-variant: normal;
-  opacity: 0;
-  transform: translateY(10px);
 }
 
 .sp-hero-eyebrow-every {
@@ -273,8 +254,6 @@
     7px 7px 0 #451517,
     8px 8px 0 #3a1013,
     10px 12px 18px rgba(14, 1, 3, 0.62);
-  opacity: 0;
-  transform: translateY(58px) rotate(-3deg);
   transform-origin: left bottom;
 }
 
@@ -288,8 +267,6 @@
   letter-spacing: 0.012em;
   color: #fff2de;
   text-shadow: 0 2px 14px rgba(18, 0, 4, 0.92), 0 1px 3px rgba(18, 0, 4, 0.95);
-  opacity: 0;
-  transform: translateY(18px);
 }
 
 .sp-hero-closing {
@@ -298,8 +275,6 @@
   gap: 0.25em;
   margin: clamp(10px, 1.5vh, 18px) 0 clamp(14px, 1.8vh, 22px) 0;
   white-space: nowrap;
-  opacity: 0;
-  transform: translateY(20px);
 }
 
 .sp-hero-we-tell {
@@ -342,7 +317,6 @@
   height: 0.14em;
   margin: 0;
   overflow: visible;
-  opacity: 0;
   pointer-events: none;
 }
 
@@ -351,44 +325,7 @@
   stroke: #e8c088;
   stroke-width: 1.55;
   stroke-linecap: round;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
   filter: drop-shadow(0 2px 6px rgba(18, 0, 4, 0.85));
-}
-
-/* Entrance choreography after Preloader finishes */
-.sp-hero.sp-hero-ready .sp-hero-eyebrow {
-  animation: spHeroFadeUp 0.75s 0.14s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-}
-
-.sp-hero.sp-hero-ready .sp-hero-story-line > span {
-  animation: spHeroStoryIn 1s 0.28s cubic-bezier(0.2, 0.78, 0.2, 1) forwards;
-}
-@keyframes spHeroStoryIn {
-  to { opacity: 1; transform: translateY(0) rotate(0); }
-}
-
-.sp-hero.sp-hero-ready .sp-hero-manifesto {
-  animation: spHeroFadeUp 0.8s 0.52s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-}
-.sp-hero.sp-hero-ready .sp-hero-closing {
-  animation: spHeroFadeUp 0.85s 0.66s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-}
-@keyframes spHeroFadeUp {
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.sp-hero.sp-hero-ready .sp-hero-flourish {
-  animation: spHeroFadeIn 0.6s 0.84s forwards;
-}
-@keyframes spHeroFadeIn {
-  to { opacity: 1; }
-}
-.sp-hero.sp-hero-ready .sp-hero-flourish path {
-  animation: spHeroFlourish 1.05s 0.82s ease forwards;
-}
-@keyframes spHeroFlourish {
-  to { stroke-dashoffset: 0; }
 }
 
 /* Tablet */
@@ -397,7 +334,7 @@
     inset: -12% -3% -12% -5%;
   }
   .sp-hero-wall {
-    grid-template-columns: repeat(8, minmax(95px, 1fr));
+    grid-template-columns: repeat(6, minmax(110px, 1fr));
   }
   .sp-hero-copy {
     left: 5vw;
@@ -439,7 +376,6 @@
   }
   .sp-hero-stage {
     inset: -8% -22% -8% -22%;
-    perspective: 1100px;
   }
   .sp-hero-edge-fade {
     background:
@@ -461,7 +397,7 @@
   .sp-hero-wall {
     grid-template-columns: repeat(6, minmax(80px, 1fr));
     gap: 8px;
-    transform: rotateY(-10deg) rotateZ(-5deg) scale(1.04);
+    transform: rotateZ(-5deg) scale(1.04);
     transform-origin: 50% 50%;
   }
   .sp-hero-column {
