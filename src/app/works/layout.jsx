@@ -33,15 +33,6 @@ export const metadata = {
   },
 };
 
-function toIsoDuration(durationStr) {
-  if (!durationStr) return "PT1M";
-  const parts = durationStr.split(":").map(Number);
-  if (parts.length === 2) {
-    return `PT${parts[0]}M${parts[1]}S`;
-  }
-  return "PT1M";
-}
-
 const breadcrumbSchema = {
   "@context": "https://schema.org",
   "@type": "BreadcrumbList",
@@ -64,23 +55,40 @@ const breadcrumbSchema = {
 const videoListSchema = {
   "@context": "https://schema.org",
   "@type": "ItemList",
-  itemListElement: reelData.slice(0, 12).map((reel, index) => ({
-    "@type": "VideoObject",
-    position: index + 1,
-    name: `${reel.title} — ${reel.couple} Wedding Reel`,
-    description: `Cinematic ${reel.category} wedding reel capturing ${reel.couple} in ${reel.location || "India"}, filmed and edited by Shaadi Pitara.`,
-    thumbnailUrl: reel.poster.startsWith("http")
+  itemListElement: reelData.slice(0, 12).map((reel, index) => {
+    const cleanDesc = (reel.description || "")
+      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]+/gu, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    const displayName =
+      reel.couple && reel.couple !== reel.title
+        ? `${reel.title} — ${reel.couple} | Shaadi Pitara`
+        : `${reel.title} — Wedding Reel | Shaadi Pitara`;
+    const thumb = reel.poster?.startsWith("http")
       ? reel.poster
-      : `https://www.shaadipitara.in${reel.poster}`,
-    uploadDate: `${reel.year || "2026"}-01-01T00:00:00+05:30`,
-    duration: toIsoDuration(reel.duration),
-    embedUrl: reel.embedUrl,
-    creator: {
-      "@type": "Person",
-      name: "Devarsh Jain",
-      url: "https://www.shaadipitara.in",
-    },
-  })),
+      : `https://www.shaadipitara.in${reel.poster}`;
+    const content = reel.videoUrl?.startsWith("http")
+      ? reel.videoUrl
+      : `https://www.shaadipitara.in${reel.videoUrl}`;
+
+    return {
+      "@type": "VideoObject",
+      position: index + 1,
+      name: displayName,
+      description:
+        cleanDesc ||
+        `Cinematic wedding reel (${reel.title}) filmed and edited by Shaadi Pitara in ${reel.location || "India"}.`,
+      thumbnailUrl: thumb,
+      contentUrl: content,
+      uploadDate: "2026-01-01T00:00:00+05:30",
+      embedUrl: reel.embedUrl,
+      creator: {
+        "@type": "Person",
+        name: "Devarsh Jain",
+        url: "https://www.shaadipitara.in",
+      },
+    };
+  }),
 };
 
 export default function WorksLayout({ children }) {

@@ -85,7 +85,7 @@ const jsonLd = {
   '@type': ['LocalBusiness', 'ProfessionalService'],
   '@id': 'https://www.shaadipitara.in/#business',
   name: 'Shaadi Pitara',
-  alternateName: 'Content Ka Pitara',
+  alternateName: ['Shaadipitara', 'ShaadiPitara'],
   legalName: 'Shaadi Pitara',
   description: 'Cinematic wedding reels, couple stories, live stories, and Instagram content studio based in Ahmedabad, Gujarat. Premium wedding storytelling by Devarsh Jain.',
   url: 'https://www.shaadipitara.in',
