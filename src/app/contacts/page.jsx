@@ -5,13 +5,13 @@ export const metadata = {
   description:
     "Connect with Devarsh Jain at Shaadi Pitara. Inquire about dates and availability for cinematic wedding reels and content creation in Ahmedabad, Udaipur, Jaipur, Goa, Mumbai, or worldwide.",
   alternates: {
-    canonical: "https://www.shaadipitara.in/contact",
+    canonical: "https://www.shaadipitara.in/contacts",
   },
   openGraph: {
     title: "Book Your Wedding Story — Contact Shaadi Pitara | Ahmedabad",
     description:
       "Connect with Devarsh Jain at Shaadi Pitara. Inquire about dates and availability for cinematic wedding reels and content creation in Ahmedabad, Udaipur, Jaipur, Goa, Mumbai, or worldwide.",
-    url: "https://www.shaadipitara.in/contact",
+    url: "https://www.shaadipitara.in/contacts",
     type: "website",
     locale: "en_IN",
     siteName: "Shaadi Pitara",
@@ -46,8 +46,8 @@ const breadcrumbSchema = {
     {
       "@type": "ListItem",
       position: 2,
-      name: "Contact",
-      item: "https://www.shaadipitara.in/contact",
+      name: "Contacts",
+      item: "https://www.shaadipitara.in/contacts",
     },
   ],
 };

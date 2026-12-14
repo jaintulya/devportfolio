@@ -24,7 +24,7 @@ export default function Navbar() {
         "/work": "reels",
         "/services": "services",
         "/story": "story",
-        "/contact": "contact",
+        "/contacts": "contact",
       };
       const initialId = sectionMap[window.location.pathname];
       if (initialId) {
@@ -93,7 +93,7 @@ export default function Navbar() {
       { id: "story", path: "/story" },
       { id: "testimonials", path: "/story" },   // stays on /story
       { id: "faq", path: "/story" },   // stays on /story
-      { id: "contact", path: "/contact" },
+      { id: "contact", path: "/contacts" },
     ];
 
     let rafId;
@@ -136,12 +136,12 @@ export default function Navbar() {
       // At very bottom → contact
       if (scrollY + vh >= fullH - 60) {
         setActiveSection("contact");
-        if (lastPath !== "/contact") {
-          lastPath = "/contact";
+        if (lastPath !== "/contacts") {
+          lastPath = "/contacts";
           clearTimeout(urlUpdateTimer);
           urlUpdateTimer = setTimeout(() => {
-            if (typeof window !== "undefined" && window.location.pathname !== "/contact") {
-              window.history.replaceState(null, "", "/contact");
+            if (typeof window !== "undefined" && window.location.pathname !== "/contacts") {
+              window.history.replaceState(null, "", "/contacts");
             }
           }, 700);
         }
@@ -256,7 +256,7 @@ export default function Navbar() {
     "/work": "reels",
     "/services": "services",
     "/story": "story",
-    "/contact": "contact",
+    "/contacts": "contact",
   };
 
   const go = (path) => {
@@ -315,7 +315,7 @@ export default function Navbar() {
     { l: "Services", path: "/services", sectionId: "services" },
     { l: "Packages", path: "/packages", sectionId: "packages" },
     { l: "Our Story", path: "/story", sectionId: "story" },
-    { l: "Contact", path: "/contact", sectionId: "contact" },
+    { l: "Contacts", path: "/contacts", sectionId: "contact" },
   ];
 
   const isHero = !isStandalone && !scrolled;

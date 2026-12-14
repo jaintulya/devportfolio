@@ -67,6 +67,11 @@ const nextConfig = {
   async redirects() {
     return [
       {
+        source: '/contact',
+        destination: '/contacts',
+        permanent: true,
+      },
+      {
         source: '/:path*',
         has: [
           {

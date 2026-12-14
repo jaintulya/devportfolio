@@ -46,7 +46,7 @@ export default function Home() {
       "/work": "reels",
       "/services": "services",
       "/story": "story",
-      "/contact": "contact"
+      "/contacts": "contact"
     };
     const targetId = sectionMap[path] || (typeof sessionStorage !== "undefined" ? sessionStorage.getItem("sp_nav_target") : null);
     if (targetId) {
