@@ -49,19 +49,40 @@ const HERO_SLOW_CAPS = {
   mobile: [1, 1, 1, 1, 1, 1],           // sum = 6
 };
 
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function buildShuffledPool(seed) {
+  const pool = [...HERO_WALL_REELS];
+  if (!seed) return pool;
+  const rng = mulberry32(seed);
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool;
+}
+
 /**
  * Generates 10-card columns where adjacent columns never share reels
  * (10 + 10 = 20 < 24 guarantees zero adjacent duplicates without fallback).
- * Balanced 60% playback across EVERY column with zero adjacent static clumps:
- * - Each column follows HERO_60_SLOTS shifted by +1 per column (max 1 consecutive paused reel anywhere)
- * - Per-column caps total exactly maxConcurrentVideos (20 Desktop / 18 Tablet / 14 Mobile)
- *   so left and right columns never starve each other.
+ * Uses a per-visit random seed so every visit starts with a fresh wall layout,
+ * while dynamic maskStep keeps 60% live across every column without clumps.
  */
-function buildDisjointColumns(columnCount, isMobile) {
+function buildDisjointColumns(columnCount, isMobile, seed = 0) {
   const cardsPerSet = 10;
-  const usageCount = new Map(HERO_WALL_REELS.map((r) => [r.code, 0]));
+  const pool = buildShuffledPool(seed);
+  const usageCount = new Map(pool.map((r) => [r.code, 0]));
   const columns = [];
-  let cursor = 0;
+  let cursor = seed ? Math.floor(mulberry32(seed + 17)() * pool.length) : 0;
 
   for (let cIdx = 0; cIdx < columnCount; cIdx++) {
     const prevColCodes = cIdx > 0 ? new Set(columns[cIdx - 1].cards.map((c) => c.reel.code)) : new Set();
@@ -74,8 +95,8 @@ function buildDisjointColumns(columnCount, isMobile) {
       let best = null;
       let bestScore = Infinity;
 
-      for (let k = 0; k < HERO_WALL_REELS.length; k++) {
-        const candidate = HERO_WALL_REELS[(cursor + k) % HERO_WALL_REELS.length];
+      for (let k = 0; k < pool.length; k++) {
+        const candidate = pool[(cursor + k) % pool.length];
         if (thisColCodes.has(candidate.code) || prevColCodes.has(candidate.code)) {
           continue;
         }
@@ -90,15 +111,14 @@ function buildDisjointColumns(columnCount, isMobile) {
       }
 
       if (!best) {
-        best = HERO_WALL_REELS[(cursor + cardIdx) % HERO_WALL_REELS.length];
+        best = pool[(cursor + cardIdx) % pool.length];
       }
 
-      cursor = (HERO_WALL_REELS.indexOf(best) + 3) % HERO_WALL_REELS.length;
+      cursor = (pool.indexOf(best) + 3) % pool.length;
       thisColCodes.add(best.code);
       usageCount.set(best.code, (usageCount.get(best.code) || 0) + 1);
 
-      const isVideoCandidate = HERO_60_SLOTS.has((cardIdx + cIdx) % cardsPerSet);
-      chosen.push({ reel: best, cardIdx, isVideoCandidate });
+      chosen.push({ reel: best, cardIdx });
     }
 
     const speedSec = isMobile ? 36 + (cIdx % 4) * 6 : 52 + (cIdx % 4) * 10;
@@ -354,9 +374,19 @@ export default function HeroSection({ active = true }) {
   const [reducedMotion, setReducedMotion] = useState(false);
   const [viewportMode, setViewportMode] = useState("desktop");
   const [slowNet, setSlowNet] = useState(false);
+  const [wallSeed, setWallSeed] = useState(0);
+  const [maskStep, setMaskStep] = useState(0);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    // Pick fresh random order & initial anti-clump playback phase on each visit (post-hydration)
+    const rand =
+      window.crypto?.getRandomValues
+        ? window.crypto.getRandomValues(new Uint32Array(2))
+        : [Math.floor(Math.random() * 0x7fffffff), Math.floor(Math.random() * 5)];
+    setWallSeed((rand[0] % 0x7ffffffe) + 1);
+    setMaskStep((rand[1] % 5) * 2);
+
     const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
     if (mq?.matches) setReducedMotion(true);
 
@@ -525,9 +555,8 @@ export default function HeroSection({ active = true }) {
         if (!slotNotifyTimerRef.current && waitersRef.current.size > 0) {
           slotNotifyTimerRef.current = setTimeout(() => {
             slotNotifyTimerRef.current = null;
-            // Wake only waiting cards (zero parent HeroSection re-renders!)
-            const pending = Array.from(waitersRef.current.values()).slice(0, 6);
-            pending.forEach((cb) => cb());
+            // Wake waiting cards across all columns so newly rotated or in-view slots never starve
+            waitersRef.current.forEach((cb) => cb());
           }, 80);
         }
       }
@@ -537,12 +566,22 @@ export default function HeroSection({ active = true }) {
 
   useEffect(() => () => clearTimeout(slotNotifyTimerRef.current), []);
 
+  // Rotate which 60% subset plays every 8.5s (+2 phase step keeps zero vertical/horizontal clumping
+  // while cycling turns so every reel plays one by one without jarring all-at-once restarts)
+  useEffect(() => {
+    if (!ready || !active || tabHidden || reducedMotion || slowNet) return;
+    const id = setInterval(() => {
+      setMaskStep((prev) => (prev + 2) % 10);
+    }, 8500);
+    return () => clearInterval(id);
+  }, [ready, active, tabHidden, reducedMotion, slowNet]);
+
   const columnCount = viewportMode === "mobile" ? 6 : viewportMode === "tablet" ? 8 : 9;
   const isMobile = viewportMode === "mobile";
 
   const columnsData = useMemo(
-    () => buildDisjointColumns(columnCount, isMobile),
-    [columnCount, isMobile]
+    () => buildDisjointColumns(columnCount, isMobile, wallSeed),
+    [columnCount, isMobile, wallSeed]
   );
 
   return (
@@ -569,8 +608,9 @@ export default function HeroSection({ active = true }) {
               >
                 {[0, 1].map((dupIdx) => (
                   <div key={dupIdx} className="sp-hero-set">
-                    {cards.map(({ reel, cardIdx, isVideoCandidate }) => {
+                    {cards.map(({ reel, cardIdx }) => {
                       const slotId = `${cIdx}-${dupIdx}-${cardIdx}`;
+                      const isVideoCandidate = HERO_60_SLOTS.has((cardIdx + cIdx + maskStep) % 10);
                       return (
                         <HeroReelCard
                           key={slotId}
