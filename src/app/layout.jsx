@@ -190,6 +190,10 @@ export default function RootLayout({ children }) {
         <meta name="theme-color" content="#2E0A0D" />
         <link rel="preload" as="image" href="/seamless-texture.webp" fetchPriority="high" />
         <link rel="preload" as="image" href="/navlogo-exact.webp" />
+        <link rel="preload" as="font" type="font/woff2" href="/fonts/PinyonScript-400.woff2" crossOrigin="anonymous" />
+        <link rel="preload" as="font" type="font/woff2" href="/fonts/Gloock-400.woff2" crossOrigin="anonymous" />
+        <link rel="preload" as="font" type="font/woff2" href="/fonts/Ballet-400.woff2" crossOrigin="anonymous" />
+        <link rel="preload" as="font" type="font/woff2" href="/fonts/CormorantGaramond-500.woff2" crossOrigin="anonymous" />
         <link rel="preload" as="font" type="font/woff2" href="/fonts/EBGaramond-SwashMediumItalic.woff2" crossOrigin="anonymous" />
         <link rel="preload" as="font" type="font/woff2" href="/fonts/EBGaramond-SwashItalic.woff2" crossOrigin="anonymous" />
         <link rel="icon" href="/favicon.ico?v=2" sizes="any" />

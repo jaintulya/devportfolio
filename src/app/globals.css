@@ -3,6 +3,78 @@
 @tailwind utilities;
 
 @font-face {
+  font-family: 'SP Hero Pinyon';
+  src: url('/fonts/PinyonScript-400.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'SP Hero Gloock';
+  src: url('/fonts/Gloock-400.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'SP Hero Ballet';
+  src: url('/fonts/Ballet-400.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'SP Hero Cormorant';
+  src: url('/fonts/CormorantGaramond-400.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'SP Hero Cormorant';
+  src: url('/fonts/CormorantGaramond-500.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 500;
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'SP Hero Cormorant';
+  src: url('/fonts/CormorantGaramond-600.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 600;
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'SP Hero Manrope';
+  src: url('/fonts/Manrope-400.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'SP Hero Manrope';
+  src: url('/fonts/Manrope-500.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'SP Hero Manrope';
+  src: url('/fonts/Manrope-600.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
+
+@font-face {
   font-family: 'SP Display Swash';
   src: url('/fonts/EBGaramond-SwashItalic.woff2') format('woff2');
   font-style: italic;
