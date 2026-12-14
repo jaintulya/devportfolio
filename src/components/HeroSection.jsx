@@ -32,13 +32,30 @@ const HERO_WALL_REELS = [
   { code: "Dgzbk3szn34", title: "This Is the Indian Wedding", tone1: "#93905c", tone2: "#343322" },
 ];
 
-const HERO_40_SLOTS = new Set([0, 2, 5, 7]);
+// Anti-clump 60% schedule (6 playing, 4 static): never allows 2 static reels vertically OR horizontally adjacent
+const HERO_60_SLOTS = new Set([0, 2, 4, 5, 7, 9]);
+
+// Balanced per-column slot quotas whose sum === maxConcurrentVideos so NO column ever starves
+const HERO_COL_CAPS = {
+  desktop: [2, 2, 2, 3, 2, 2, 3, 2, 2], // sum = 20 across 9 columns (~60% live evenly distributed)
+  tablet: [2, 2, 2, 3, 2, 3, 2, 2],     // sum = 18 across 8 columns
+  mobile: [2, 2, 3, 2, 3, 2],           // sum = 14 across 6 columns
+};
+
+// Lightweight fallback quotas on slow connections (saveData / 2G / 3G): 1 live reel cleanly per column
+const HERO_SLOW_CAPS = {
+  desktop: [1, 1, 1, 1, 1, 1, 1, 1, 1], // sum = 9
+  tablet: [1, 1, 1, 1, 1, 1, 1, 1],     // sum = 8
+  mobile: [1, 1, 1, 1, 1, 1],           // sum = 6
+};
 
 /**
  * Generates 10-card columns where adjacent columns never share reels
  * (10 + 10 = 20 < 24 guarantees zero adjacent duplicates without fallback).
- * Starting 3 columns (cIdx < 3) play exact 40% (4/10) behind left typography;
- * Remaining columns (cIdx >= 3) play exact 90% (9/10) across the open showcase.
+ * Balanced 60% playback across EVERY column with zero adjacent static clumps:
+ * - Each column follows HERO_60_SLOTS shifted by +1 per column (max 1 consecutive paused reel anywhere)
+ * - Per-column caps total exactly maxConcurrentVideos (20 Desktop / 18 Tablet / 14 Mobile)
+ *   so left and right columns never starve each other.
  */
 function buildDisjointColumns(columnCount, isMobile) {
   const cardsPerSet = 10;
@@ -80,10 +97,7 @@ function buildDisjointColumns(columnCount, isMobile) {
       thisColCodes.add(best.code);
       usageCount.set(best.code, (usageCount.get(best.code) || 0) + 1);
 
-      const isVideoCandidate =
-        cIdx < 3
-          ? HERO_40_SLOTS.has((cardIdx + cIdx * 3) % cardsPerSet)
-          : cardIdx !== (cIdx * 3 + 2) % cardsPerSet;
+      const isVideoCandidate = HERO_60_SLOTS.has((cardIdx + cIdx) % cardsPerSet);
       chosen.push({ reel: best, cardIdx, isVideoCandidate });
     }
 
@@ -105,6 +119,7 @@ const HeroReelCard = memo(function HeroReelCard({
   colIdx,
   cardIdx,
   isVideoCandidate,
+  isMobile,
   active,
   ready,
   tabHidden,
@@ -159,16 +174,16 @@ const HeroReelCard = memo(function HeroReelCard({
     const node = cardRef.current;
     if (!node || typeof IntersectionObserver === "undefined") return;
 
-    // Strict viewport margin ensures offscreen masked cards never steal decoder slots
+    // Gentle pre-roll inside top/bottom vignette lets newly entering cards decode BEFORE clear visibility
     const observer = new IntersectionObserver(
       ([entry]) => {
         setInView(entry.isIntersecting);
       },
-      { rootMargin: "0px", threshold: 0.01 }
+      { rootMargin: isMobile ? "12px 0px 12px 0px" : "20px 0px 20px 0px", threshold: 0.01 }
     );
     observer.observe(node);
     return () => observer.disconnect();
-  }, [isVideoCandidate, reducedMotion]);
+  }, [isVideoCandidate, isMobile, reducedMotion]);
 
   // Pause instantaneously when Hero leaves view; stagger MediaPlayer teardown well after Works settles
   useEffect(() => {
@@ -338,6 +353,7 @@ export default function HeroSection({ active = true }) {
   const [tabHidden, setTabHidden] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [viewportMode, setViewportMode] = useState("desktop");
+  const [slowNet, setSlowNet] = useState(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -349,6 +365,14 @@ export default function HeroSection({ active = true }) {
       setViewportMode(w <= 760 ? "mobile" : w <= 1100 ? "tablet" : "desktop");
     };
     updateMode();
+
+    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    const syncConn = () => {
+      if (!conn) return;
+      setSlowNet(Boolean(conn.saveData || /2g|3g/.test(conn.effectiveType || "")));
+    };
+    syncConn();
+    conn?.addEventListener?.("change", syncConn);
 
     const onVisChange = () => setTabHidden(document.hidden);
     window.addEventListener("resize", updateMode, { passive: true });
@@ -376,12 +400,13 @@ export default function HeroSection({ active = true }) {
       });
       obs.observe(document.body, { attributes: true, attributeFilter: ["class"] });
       obs.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
-      fallbackTimer = setTimeout(() => setReady(true), 3200);
+      fallbackTimer = setTimeout(() => setReady(true), 4400);
     }
 
     return () => {
       window.removeEventListener("resize", updateMode);
       document.removeEventListener("visibilitychange", onVisChange);
+      conn?.removeEventListener?.("change", syncConn);
       obs?.disconnect();
       clearTimeout(fallbackTimer);
     };
@@ -439,28 +464,36 @@ export default function HeroSection({ active = true }) {
     };
   }, [reducedMotion]);
 
-  // Hardware-safe decoder cap: 20 Desktop (~240p15fps = ultra light) / 12 Mobile (within MediaCodec cap)
-  const maxConcurrentVideos = viewportMode === "mobile" ? 12 : 20;
-  const maxRemainingCol = viewportMode === "mobile" ? 3 : 4;
+  // Balanced 60% total cap on normal connections; auto-scales cleanly to 1/column on slow 2G/3G or Save-Data
+  const capTable = slowNet ? HERO_SLOW_CAPS : HERO_COL_CAPS;
+  const colCaps = capTable[viewportMode] || capTable.desktop;
+  const maxConcurrentVideos = slowNet
+    ? (viewportMode === "mobile" ? 6 : viewportMode === "tablet" ? 8 : 9)
+    : (viewportMode === "mobile" ? 14 : viewportMode === "tablet" ? 18 : 20);
 
   const requestVideoSlot = useMemo(
     () => (id) => {
       const set = activeVideoSlotsRef.current;
-      if (set.has(id)) return true;
-      if (set.size >= maxConcurrentVideos) return false;
       const colStr = id.split("-")[0];
       const colPrefix = `${colStr}-`;
       const colNum = Number(colStr);
-      const perColCap = colNum < 3 ? (viewportMode === "mobile" ? 1 : 2) : maxRemainingCol;
+      const perColCap = colCaps[colNum] ?? 1;
       let colActive = 0;
       for (const existingId of set) {
         if (existingId.startsWith(colPrefix)) colActive++;
       }
-      if (colActive >= perColCap) return false;
+      if (set.has(id)) {
+        if (set.size > maxConcurrentVideos || colActive > perColCap) {
+          set.delete(id);
+          return false;
+        }
+        return true;
+      }
+      if (set.size >= maxConcurrentVideos || colActive >= perColCap) return false;
       set.add(id);
       return true;
     },
-    [maxConcurrentVideos, maxRemainingCol, viewportMode]
+    [maxConcurrentVideos, colCaps]
   );
 
   const registerWaiter = useMemo(
@@ -546,6 +579,7 @@ export default function HeroSection({ active = true }) {
                           colIdx={cIdx}
                           cardIdx={cardIdx}
                           isVideoCandidate={isVideoCandidate}
+                          isMobile={isMobile}
                           active={active}
                           ready={ready}
                           tabHidden={tabHidden}
