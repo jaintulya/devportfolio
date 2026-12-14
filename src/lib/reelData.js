@@ -4,9 +4,9 @@
 // Layer C (/packages vertical showcase): 1 Shaadi Pitara logo 9:16 reel cycling across categories every 1 day
 
 export const ROTATION_ANCHOR_MS = 1797120000000; // 2026-12-13T00:00:00Z
-export const FIFTEEN_DAYS_MS = 15 * 24 * 60 * 60 * 1000;
-export const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
-export const ONE_DAY_MS = 1 * 24 * 60 * 60 * 1000;
+const FIFTEEN_DAYS_MS = 15 * 24 * 60 * 60 * 1000;
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+const ONE_DAY_MS = 1 * 24 * 60 * 60 * 1000;
 
 export const reelCategories = [
   {
@@ -63,7 +63,7 @@ const ROTATING_QUOTA = {
   "moment": 12
 };
 
-export const fixedViralReels = [
+const fixedViralReels = [
   {
     "id": "DaAmOPWMy0B",
     "sc": "DaAmOPWMy0B",
@@ -313,7 +313,7 @@ export const fixedViralReels = [
   }
 ];
 
-export const rotatingArchiveByCategory = {
+const rotatingArchiveByCategory = {
   "editorial": [
     {
       "id": "DdgURc9z5DC",
@@ -1779,7 +1779,7 @@ export const liveStories = [
   }
 ];
 
-export const allArchiveReels = [
+const allArchiveReels = [
   ...fixedViralReels,
   ...Object.values(rotatingArchiveByCategory).flat(),
 ];
@@ -1884,16 +1884,3 @@ export function getPackagePreviewReel(
 }
 
 export const reelData = getActiveWorksReels(0);
-
-export const instagramProfileUrl = "https://www.instagram.com/shaadi.pitara";
-
-export const contactDetails = {
-  name: "Devarsh Jain",
-  phone: "+91 93771 50889",
-  whatsapp: "https://wa.me/919377150889",
-  email: "shaadi.pitaraa@gmail.com",
-  instagram: "@shaadi.pitara",
-  instagramUrl: "https://www.instagram.com/shaadi.pitara/",
-  city: "Ahmedabad, Gujarat",
-  cities: "Ahmedabad · Udaipur · Jaipur · Goa · Mumbai",
-};
