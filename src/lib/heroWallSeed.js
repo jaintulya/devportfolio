@@ -32,9 +32,9 @@ export const HERO_WALL_REELS = [
 // Anti-clump 80% schedule (8 playing, 2 paused at indices 4 & 9): max separation vertically & horizontally
 export const HERO_80_SLOTS = new Set([0, 1, 2, 3, 5, 6, 7, 8]);
 
-// Balanced decoder budgets (~80% of visible 7-column layout while staying inside hardware limits)
+// Balanced decoder budgets (~80% of visible 7-column layout while giving center columns 3 overlapping slots)
 export const HERO_COL_CAPS = {
-  desktop: [2, 2, 2, 3, 2, 2, 2], // sum = 15 across 7 wider laptop/desktop columns (~80% live)
+  desktop: [2, 3, 3, 3, 2, 2, 2], // 3 slots on central cols (1,2,3) within 16 global cap so mid-scroll never starves
   tablet: [2, 2, 2, 2, 2, 2],     // sum = 12 across 6 tablet columns
   mobile: [2, 1, 2, 2, 1, 2],     // sum = 10 across 6 mobile columns (hardware safe)
 };

@@ -77,7 +77,7 @@ const HeroReelCard = memo(function HeroReelCard({
       ([entry]) => {
         setInView(entry.isIntersecting);
       },
-      { rootMargin: isMobile ? "-6px 0px -6px 0px" : "-12px 0px -12px 0px", threshold: 0.1 }
+      { rootMargin: isMobile ? "-6% 0px -6% 0px" : "-10% 0px -10% 0px", threshold: 0.18 }
     );
     observer.observe(node);
     return () => observer.disconnect();
@@ -100,7 +100,7 @@ const HeroReelCard = memo(function HeroReelCard({
 
   useEffect(() => {
     const wantsPlay =
-      isVideoCandidate &&
+      (isVideoCandidate || hasSlot) &&
       inView &&
       ready &&
       videosEnabled &&
@@ -161,7 +161,7 @@ const HeroReelCard = memo(function HeroReelCard({
       setStreamReady(true);
       return;
     }
-    const staggerMs = 60 + Math.min(950, colIdx * 85 + (cardIdx % 4) * 70);
+    const staggerMs = 24 + Math.min(240, colIdx * 28 + (cardIdx % 4) * 18);
     const timer = setTimeout(() => setStreamReady(true), staggerMs);
     return () => clearTimeout(timer);
   }, [hasSlot, colIdx, cardIdx]);
@@ -297,21 +297,17 @@ export default function HeroSection({ active = true }) {
         setVideosEnabled(true);
         return;
       }
-      // Wait for Preloader 600ms upward slide to finish cleanly before waking video decoders
       clearTimeout(curtainTimer);
-      curtainTimer = setTimeout(() => setVideosEnabled(true), 550);
+      curtainTimer = setTimeout(() => setVideosEnabled(true), 200);
     };
 
     const checkReady = () => {
       const preActive = document.body.classList.contains("sp-preloader-active");
+      const prePriming = document.body.classList.contains("sp-preloader-priming");
       const preExiting = document.body.classList.contains("sp-preloader-exiting");
       const loaded = document.documentElement.classList.contains("sp-loaded");
-      if (!preActive || loaded || mq?.matches) {
+      if (!preActive || loaded || mq?.matches || prePriming || preExiting) {
         unlockAfterCurtain(false);
-        return true;
-      }
-      if (preExiting) {
-        unlockAfterCurtain(true);
         return true;
       }
       return false;
@@ -391,12 +387,12 @@ export default function HeroSection({ active = true }) {
     };
   }, [reducedMotion]);
 
-  // 80% live budget across 7 wider laptop columns (15 Desktop / 12 Tablet / 10 Mobile)
+  // 80% live budget across 7 wider laptop columns (16 Desktop / 12 Tablet / 10 Mobile)
   const capTable = slowNet ? HERO_SLOW_CAPS : HERO_COL_CAPS;
   const colCaps = capTable[viewportMode] || capTable.desktop;
   const maxConcurrentVideos = slowNet
     ? (viewportMode === "mobile" ? 4 : viewportMode === "tablet" ? 5 : 6)
-    : (viewportMode === "mobile" ? 10 : viewportMode === "tablet" ? 12 : 15);
+    : (viewportMode === "mobile" ? 10 : viewportMode === "tablet" ? 12 : 16);
 
   const requestVideoSlot = useMemo(
     () => (id) => {
@@ -463,13 +459,7 @@ export default function HeroSection({ active = true }) {
   useEffect(() => () => clearTimeout(slotNotifyTimerRef.current), []);
 
   // Rotate which 80% subset plays every 8.5s (+1 phase step gently trades 2 cards/col cleanly)
-  useEffect(() => {
-    if (!ready || !videosEnabled || !active || tabHidden || reducedMotion || slowNet) return;
-    const id = setInterval(() => {
-      setMaskStep((prev) => (prev + 1) % 10);
-    }, 8500);
-    return () => clearInterval(id);
-  }, [ready, videosEnabled, active, tabHidden, reducedMotion, slowNet]);
+  // Keep per-visit maskStep fixed so playing reels never pause mid-scroll in central columns
 
   const columnCount = viewportMode === "mobile" ? 6 : viewportMode === "tablet" ? 6 : 7;
   const isMobile = viewportMode === "mobile";
