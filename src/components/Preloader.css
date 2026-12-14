@@ -166,14 +166,16 @@
   animation: spStageZoomIn 0.90s cubic-bezier(0.25, 0.1, 0.25, 1) 2.05s both;
 }
 
-/* Fallback for manual debug freeze or after zoom/exit */
+/* Fallback for manual debug freeze, waiting hold, or after zoom/exit */
 .sp-gold-overlay.sp-phase-zooming .sp-gold-original-logo,
+.sp-gold-overlay.sp-phase-waiting .sp-gold-original-logo,
 .sp-gold-overlay.sp-phase-exiting .sp-gold-original-logo {
   opacity: 1 !important;
   clip-path: circle(120% at 50% 46%) !important;
 }
 
 .sp-gold-overlay.sp-phase-zooming .contour-svg,
+.sp-gold-overlay.sp-phase-waiting .contour-svg,
 .sp-gold-overlay.sp-phase-exiting .contour-svg {
   opacity: 0 !important;
 }
@@ -183,7 +185,11 @@
   transform: scale(1.08) !important;
 }
 
-/* Phase 5: Smooth curtain reveal -> Preloader curtain slides upward (2.95s - 3.55s) */
+.sp-gold-overlay.sp-phase-waiting .sp-gold-stage {
+  animation: spWaitingBreathe 2.6s ease-in-out infinite !important;
+}
+
+/* Phase 5: Smooth curtain reveal -> Preloader curtain slides upward */
 .sp-gold-overlay.sp-phase-exiting {
   transform: translateY(-100%);
   transition: transform 0.60s cubic-bezier(0.77, 0, 0.175, 1);
@@ -294,6 +300,18 @@ body.sp-preloader-exiting #hero-fixed-container {
 
   .sp-gold-stage .contour-glow {
     stroke-width: 5.5;
+  }
+}
+
+@keyframes spWaitingBreathe {
+  0%,
+  100% {
+    transform: scale(1.08);
+    filter: drop-shadow(0 0 10px rgba(231, 197, 120, 0.14));
+  }
+  50% {
+    transform: scale(1.105);
+    filter: drop-shadow(0 0 22px rgba(231, 197, 120, 0.30));
   }
 }
 

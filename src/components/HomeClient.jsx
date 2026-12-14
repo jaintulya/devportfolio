@@ -26,8 +26,10 @@ export default function Home() {
   useEffect(() => {
     setTier(getQualityTier());
     try {
-      sessionStorage.setItem("sp_loaded", "1");
-      document.documentElement.classList.add("sp-loaded");
+      if (!document.body.classList.contains("sp-preloader-active") || document.body.classList.contains("sp-preloader-exiting")) {
+        sessionStorage.setItem("sp_loaded", "1");
+        document.documentElement.classList.add("sp-loaded");
+      }
     } catch (e) {}
   }, []);
 

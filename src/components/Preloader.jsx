@@ -5,6 +5,21 @@ import { usePathname } from "next/navigation";
 import LogoContourSVG from "./LogoContourSVG";
 import "./Preloader.css";
 
+const HERO_CORE_CODES = [
+  "Dd3-RGgT8Ry",
+  "DfMvmhVzEyr",
+  "Dgm_bvXMfNK",
+  "Df4tDmzsE6k",
+  "DSZXCFsjEw-",
+  "DgteaanBYvf",
+  "DfEFeBDoc0Q",
+  "Dgj87fBh2N9",
+  "Dgg1iqeolh4",
+  "DgsjUzhqHZS",
+  "DgPs-62T10W",
+  "DgeTy0OIKhS",
+];
+
 function isAuditBot() {
   if (typeof window === "undefined") return false;
   try {
@@ -26,6 +41,9 @@ export default function Preloader() {
   // Lifecycle phases: keep initial render deterministic ("ready") for SSR hydration, then bypass immediately in useEffect if already loaded/bot
   const [phase, setPhase] = useState("ready");
   const timersRef = useRef([]);
+  const minAnimDoneRef = useRef(false);
+  const assetsReadyRef = useRef(false);
+  const exitingStartedRef = useRef(false);
 
   const addTimer = (fn, delay) => {
     const id = setTimeout(fn, delay);
@@ -67,8 +85,8 @@ export default function Preloader() {
     const params = new URLSearchParams(window.location.search);
     const manualPhase = params.get("preloader_phase");
 
-    // Manual test phase freeze: ?preloader_phase=drawing|filling|zooming|exiting
-    if (manualPhase && ["drawing", "filling", "zooming", "exiting"].includes(manualPhase)) {
+    // Manual test phase freeze: ?preloader_phase=drawing|filling|zooming|waiting|exiting
+    if (manualPhase && ["drawing", "filling", "zooming", "waiting", "exiting"].includes(manualPhase)) {
       setPhase(manualPhase);
       document.body.classList.add("sp-preloader-active");
       if (manualPhase === "exiting") {
@@ -77,6 +95,12 @@ export default function Preloader() {
       return;
     }
 
+    let cancelled = false;
+    const abortController = new AbortController();
+    minAnimDoneRef.current = false;
+    assetsReadyRef.current = false;
+    exitingStartedRef.current = false;
+
     // 2. Lock page scroll during preloader presentation
     const origBodyOverflow = document.body.style.overflow;
     const origHtmlOverflow = document.documentElement.style.overflow;
@@ -84,49 +108,142 @@ export default function Preloader() {
     document.documentElement.style.overflow = "hidden";
     document.body.classList.add("sp-preloader-active");
 
-    // 3. Preload assets
-    const assetsToPreload = ["/navlogo-exact.webp", "/seamless-texture.webp"];
-    assetsToPreload.forEach((src) => {
-      const img = new Image();
-      img.src = src;
+    // 3. Light Critical-First Gate + Best-Effort Background Warmup (never locks user out on slow network)
+    const isMobile = window.innerWidth <= 768;
+    const requiredImages = [
+      "/navlogo-exact.webp",
+      "/seamless-texture.webp",
+      ...(isHomeRoot
+        ? HERO_CORE_CODES.slice(0, isMobile ? 8 : 12).map((code) => `/thumbnails/${code}.webp`)
+        : []),
+    ];
+
+    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    const isSlowConn = Boolean(conn?.saveData || /2g|3g/.test(conn?.effectiveType || ""));
+    const warmupVideos =
+      isHomeRoot && !isSlowConn && navigator.onLine !== false
+        ? HERO_CORE_CODES.slice(0, isMobile ? 6 : 10).map((code) => `/reels/hero/${code}.mp4`)
+        : [];
+
+    let criticalImagesDone = false;
+    let fontsSettled = !document.fonts?.ready;
+
+    const triggerExit = () => {
+      if (cancelled || exitingStartedRef.current) return;
+      exitingStartedRef.current = true;
+      setPhase("exiting");
+      document.body.classList.add("sp-preloader-exiting");
+      try {
+        sessionStorage.setItem("sp_loaded", "1");
+        document.documentElement.classList.add("sp-loaded");
+      } catch (e) {}
+
+      // Complete and unmount cleanly after curtain lift (600ms)
+      addTimer(() => {
+        if (cancelled) return;
+        setPhase("done");
+        document.body.style.overflow = origBodyOverflow;
+        document.documentElement.style.overflow = origHtmlOverflow;
+        document.body.classList.remove("sp-preloader-active", "sp-preloader-exiting");
+      }, 600);
+    };
+
+    const tryComplete = (forceOpen = false) => {
+      if (cancelled || exitingStartedRef.current) return;
+      if (forceOpen) {
+        triggerExit();
+        return;
+      }
+      if (!minAnimDoneRef.current) return;
+
+      if (assetsReadyRef.current) {
+        triggerExit();
+      } else {
+        setPhase((prev) => (prev === "exiting" || prev === "done" ? prev : "waiting"));
+      }
+    };
+
+    const preloadImage = (src) =>
+      new Promise((resolve) => {
+        const img = new Image();
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          resolve(true);
+        };
+        img.onload = () => {
+          if (typeof img.decode === "function") {
+            img.decode().then(finish).catch(finish);
+          } else {
+            finish();
+          }
+        };
+        img.onerror = finish;
+        img.src = src;
+        if (img.complete) finish();
+      });
+
+    // Gate only on lightweight images + fonts (<= 4000ms ceiling)
+    Promise.all(requiredImages.map(preloadImage)).then(() => {
+      criticalImagesDone = true;
+      if (fontsSettled) {
+        assetsReadyRef.current = true;
+        tryComplete(false);
+      }
+    });
+
+    if (!fontsSettled && document.fonts?.ready) {
+      Promise.race([
+        document.fonts.ready.then(() => true),
+        new Promise((resolve) => addTimer(() => resolve(true), 2500)),
+      ]).then(() => {
+        fontsSettled = true;
+        if (criticalImagesDone) {
+          assetsReadyRef.current = true;
+          tryComplete(false);
+        }
+      });
+    }
+
+    // Best-effort silent Hero clip cache warmup on good connections (non-blocking)
+    warmupVideos.forEach((url) => {
+      fetch(url, { cache: "force-cache", signal: abortController.signal })
+        .then((res) => (res.ok ? res.arrayBuffer() : null))
+        .catch(() => {});
     });
 
     // 4. Start drawing cleanly on client mount (prevents SSR-hydration desync or restart)
     setPhase("drawing");
 
-    // 5. Sequence Timing (Snappy, continuous fluid motion, zero pauses):
-    // 0ms - 1100ms: Deliberate artistic start (contour draws top canopy)
-    // 1100ms - 2050ms: Crisp completion of all details & typography (full sketch completes)
-    // 2050ms - 2950ms: Simultaneous inside-out color conversion + logo smoothly emerging forward (zoom-in)
+    // 5. Sequence Timing (Snappy, continuous fluid motion):
+    // 0ms - 2050ms: Full contour sketch completes
+    // 2050ms - 2950ms: Inside-out color conversion + forward bloom
     addTimer(() => {
-      setPhase("filling");
+      if (!cancelled) setPhase("filling");
     }, 2050);
 
-    // 2950ms: Color conversion and forward emergence complete -> Curtain upward lift (2950ms - 3550ms)
+    // 2950ms: Open immediately if critical visuals & fonts are ready; otherwise breathe briefly until ready
     addTimer(() => {
-      setPhase("exiting");
-      document.body.classList.add("sp-preloader-exiting");
+      minAnimDoneRef.current = true;
+      tryComplete(false);
     }, 2950);
 
-    // 3550ms: Complete and unmount cleanly
+    // 4000ms Hard Max Cap: Guarantee website opens smoothly on slow/flaky networks so it never feels stuck
     addTimer(() => {
-      setPhase("done");
-      try {
-        sessionStorage.setItem("sp_loaded", "1");
-        document.documentElement.classList.add("sp-loaded");
-      } catch (e) {}
-      document.body.style.overflow = origBodyOverflow;
-      document.documentElement.style.overflow = origHtmlOverflow;
-      document.body.classList.remove("sp-preloader-active", "sp-preloader-exiting");
-    }, 3550);
+      minAnimDoneRef.current = true;
+      tryComplete(true);
+    }, 4000);
 
     return () => {
+      cancelled = true;
+      abortController.abort();
       clearAllTimers();
       document.body.style.overflow = origBodyOverflow;
       document.documentElement.style.overflow = origHtmlOverflow;
       document.body.classList.remove("sp-preloader-active", "sp-preloader-exiting");
     };
-  }, []);
+  }, [isHomeRoot]);
 
   // Completely bypass rendering once phase completes
   if (phase === "done") {
