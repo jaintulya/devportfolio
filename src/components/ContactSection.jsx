@@ -214,8 +214,9 @@ export default function ContactSection() {
         }
         .contact-3d-section::before {
           content: "";
-          position: absolute; inset: 0; pointer-events: none; z-index: 1; opacity: 0.04;
-          background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+          position: absolute; inset: 0; pointer-events: none; z-index: 1; opacity: 0.035;
+          background-image: url("/grain.png");
+          background-size: 128px 128px;
         }
         .c-top {
           text-align: center; position: relative; z-index: 5; max-width: 800px; margin: 0 auto;
@@ -744,7 +745,7 @@ export default function ContactSection() {
               width="100%"
               height="100%"
               src="https://maps.google.com/maps?q=32%2C%20Angel%20Arcade%2C%20Sarvodaya%20Nagar%2C%20Opp.%20Kalupur%20Co-op.%20Bank%2C%20Ghatlodiya%2C%20Ahmedabad%2C%20Gujarat%20380061&t=&z=16&ie=UTF8&iwloc=&output=embed"
-              loading="eager"
+              loading="lazy"
               allowFullScreen=""
               referrerPolicy="no-referrer-when-downgrade"
             />

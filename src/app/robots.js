@@ -2,8 +2,8 @@ export default function robots() {
   return {
     rules: {
       userAgent: "*",
-      allow: "/",
-      disallow: ["/api/", "/_next/"],
+      allow: ["/", "/_next/static/"],
+      disallow: ["/api/"],
     },
     sitemap: "https://www.shaadipitara.in/sitemap.xml",
   };

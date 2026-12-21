@@ -1,6 +1,5 @@
 "use client";
 import { useState, useEffect } from "react";
-import dynamic from "next/dynamic";
 import SmoothScroll from "@/components/SmoothScroll";
 import FilmGrain from "@/components/FilmGrain";
 import Navbar from "@/components/Navbar";
@@ -13,18 +12,9 @@ import FAQSection from "@/components/FAQSection";
 import ContactSection from "@/components/ContactSection";
 import Footer from "@/components/Footer";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { getQualityTier } from "@/lib/quality";
-
-const R3FCanvas = dynamic(
-  () => import("@/components/R3FCanvas"),
-  { ssr: false, loading: () => null }
-);
 
 export default function Home() {
-  const [tier, setTier] = useState(null);
-
   useEffect(() => {
-    setTier(getQualityTier());
     try {
       if (!document.body.classList.contains("sp-preloader-active") || document.body.classList.contains("sp-preloader-exiting")) {
         sessionStorage.setItem("sp_loaded", "1");
@@ -128,9 +118,6 @@ export default function Home() {
     return () => observer.disconnect();
   }, []);
 
-  // All homepage sections have 100% solid opaque backgrounds; disable hidden background WebGL loop to free GPU/CPU
-  const showWebgl = false;
-
   const faqSchema = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
@@ -228,7 +215,6 @@ export default function Home() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(reviewsSchema) }}
       />
       <SmoothScroll>
-        {showWebgl && <R3FCanvas tier={tier} />}
         <FilmGrain />
         <Navbar />
         <main id="main-content" style={{ position: "relative", zIndex: 1, overflow: "visible" }}>

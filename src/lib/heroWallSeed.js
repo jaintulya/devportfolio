@@ -32,18 +32,25 @@ export const HERO_WALL_REELS = [
 // Anti-clump 80% schedule (8 playing, 2 paused at indices 4 & 9): max separation vertically & horizontally
 export const HERO_80_SLOTS = new Set([0, 1, 2, 3, 5, 6, 7, 8]);
 
-// Balanced decoder budgets (~80% of visible 7-column layout while giving center columns 3 overlapping slots)
+// Hardware-safe decoder budgets by quality tier & viewport (prevents software H.264 fallback on phones/laptops)
 export const HERO_COL_CAPS = {
-  desktop: [2, 3, 3, 3, 2, 2, 2], // 3 slots on central cols (1,2,3) within 16 global cap so mid-scroll never starves
-  tablet: [2, 2, 2, 2, 2, 2],     // sum = 12 across 6 tablet columns
-  mobile: [2, 1, 2, 2, 1, 2],     // sum = 10 across 6 mobile columns (hardware safe)
+  desktop: [2, 2, 3, 2, 2, 2, 1], // sum = 14 on high-tier desktop
+  tablet: [2, 2, 2, 2, 1, 1],     // sum = 10 on high-tier tablet
+  mobile: [1, 1, 1, 1, 1, 1],     // sum = 6 on high-tier mobile (strictly hardware-accelerated)
 };
 
-// Lightweight fallback quotas on slow 2G/3G or Save-Data mode
+// Medium-tier device caps (<=4 cores or <=4GB RAM)
+export const HERO_MED_CAPS = {
+  desktop: [1, 2, 2, 1, 1, 1, 1], // sum = 9
+  tablet: [1, 1, 2, 1, 1, 1],     // sum = 7
+  mobile: [1, 1, 1, 1, 1, 0],     // sum = 5
+};
+
+// Lightweight fallback quotas on low-end devices (<=2 cores/<=2GB) or slow 2G/3G / Save-Data mode
 export const HERO_SLOW_CAPS = {
-  desktop: [1, 0, 1, 1, 1, 1, 1], // sum = 6
-  tablet: [1, 0, 1, 1, 1, 1],     // sum = 5
-  mobile: [1, 0, 1, 1, 0, 1],     // sum = 4
+  desktop: [1, 0, 1, 1, 1, 0, 1], // sum = 5
+  tablet: [1, 0, 1, 1, 0, 1],     // sum = 4
+  mobile: [1, 0, 1, 0, 1, 0],     // sum = 3
 };
 
 function mulberry32(seed) {

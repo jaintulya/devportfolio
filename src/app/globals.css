@@ -211,20 +211,21 @@ html {
 .skip-to-main {
   position: absolute;
   top: -100px;
-  left: 0;
-  background: var(--brand-maroon-dark);
-  color: var(--brand-cream);
-  padding: 8px 16px;
+  left: 16px;
   z-index: 99999;
+  background: var(--brand-gold);
+  color: var(--brand-maroon-dark);
+  padding: 10px 20px;
+  border-radius: 4px;
   font-family: var(--font-mono);
   font-size: 12px;
-  transition: top 0.2s ease;
+  font-weight: 600;
   text-decoration: none;
+  transition: top 0.25s ease;
 }
 
 .skip-to-main:focus {
-  top: 10px;
-  left: 10px;
+  top: 16px;
 }
 
 body {
@@ -580,25 +581,6 @@ h6 {
   border-radius: 4px;
 }
 
-.skip-to-main {
-  position: absolute;
-  top: -100px;
-  left: 16px;
-  z-index: 200;
-  background: var(--brand-gold);
-  color: var(--brand-maroon-dark);
-  padding: 10px 20px;
-  border-radius: 4px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  text-decoration: none;
-  transition: top 0.3s ease;
-}
-
-.skip-to-main:focus {
-  top: 16px;
-}
-
 /* ═══════════════════════════════════════════════════════════════════════
    LENIS SMOOTH SCROLL
    ═══════════════════════════════════════════════════════════════════════ */
@@ -612,8 +594,12 @@ html.lenis body {
   scroll-behavior: auto !important;
 }
 
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+
 .lenis.lenis-stopped {
-  overflow: hidden;
+  overflow: clip;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════

@@ -4,18 +4,20 @@
   "description": "Cinematic wedding reels and content studio by Devarsh Jain",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#3A0D10",
-  "theme_color": "#5E181C",
+  "background_color": "#3A0B0E",
+  "theme_color": "#2E0A0D",
   "icons": [
     {
       "src": "/favicon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     },
     {
       "src": "/favicon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }

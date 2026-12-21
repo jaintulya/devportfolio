@@ -53,13 +53,14 @@ export default function Preloader() {
     if (isAuditBot() || (alreadyLoaded && !isHomeRoot)) {
       clearAllTimers();
       setPhase("done");
-      document.body.classList.remove("sp-preloader-active", "sp-preloader-exiting");
+      document.body.classList.remove("sp-preloader-active", "sp-preloader-priming", "sp-preloader-exiting");
       document.body.style.overflow = "";
       document.documentElement.style.overflow = "";
       try {
         sessionStorage.setItem("sp_loaded", "1");
         document.documentElement.classList.add("sp-loaded", "wf-ready");
       } catch (e) {}
+      window.dispatchEvent(new CustomEvent("sp:preloader-done"));
       return;
     }
 
@@ -82,7 +83,6 @@ export default function Preloader() {
     }
 
     let cancelled = false;
-    const abortController = new AbortController();
     minAnimDoneRef.current = false;
     assetsReadyRef.current = false;
     exitingStartedRef.current = false;
@@ -94,16 +94,15 @@ export default function Preloader() {
     document.documentElement.style.overflow = "hidden";
     document.body.classList.add("sp-preloader-active");
 
-    // 3. Light Critical-First Gate + Screen-1 Only Warmup (zero off-screen video downloads)
+    // 3. Light Critical-First Gate: preload Screen-1 WebP thumbnails & Hero fonts only.
+    //    Videos stream cleanly ONCE via <video> HTTP Range requests right after curtain lift (zero double-download).
     const w = window.innerWidth;
     const viewportMode = w <= 760 ? "mobile" : w <= 1100 ? "tablet" : "desktop";
     let heroThumbUrls = [];
-    let heroVideoUrls = [];
     if (isHomeRoot) {
       const { wallSeed, maskStep } = getVisitHeroConfig();
-      const { thumbCodes, videoCodes } = getInitialVisibleHeroMedia(viewportMode, wallSeed, maskStep);
+      const { thumbCodes } = getInitialVisibleHeroMedia(viewportMode, wallSeed, maskStep);
       heroThumbUrls = thumbCodes.map((code) => `/thumbnails/${code}.webp`);
-      heroVideoUrls = videoCodes.map((code) => `/reels/hero/${code}.mp4`);
     }
 
     const requiredImages = [
@@ -112,20 +111,12 @@ export default function Preloader() {
       ...heroThumbUrls,
     ];
 
-    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-    const isSlowConn = Boolean(conn?.saveData || /2g|3g/.test(conn?.effectiveType || ""));
-    const warmupVideos =
-      isHomeRoot && !isSlowConn && navigator.onLine !== false
-        ? heroVideoUrls
-        : [];
-
     let criticalImagesDone = false;
     let fontsSettled = !document.fonts?.load;
-    let videosWarmed = warmupVideos.length === 0;
     let primingStartedAt = 0;
 
     const markAllAssetsReady = () => {
-      if (criticalImagesDone && fontsSettled && videosWarmed) {
+      if (criticalImagesDone && fontsSettled) {
         assetsReadyRef.current = true;
         tryComplete(false);
       }
@@ -147,6 +138,7 @@ export default function Preloader() {
         document.body.style.overflow = origBodyOverflow;
         document.documentElement.style.overflow = origHtmlOverflow;
         document.body.classList.remove("sp-preloader-active", "sp-preloader-priming", "sp-preloader-exiting");
+        window.dispatchEvent(new CustomEvent("sp:preloader-done"));
       }, 600);
     };
 
@@ -158,7 +150,7 @@ export default function Preloader() {
         primingStartedAt = Date.now();
       }
       const elapsedSincePrime = primingStartedAt ? Date.now() - primingStartedAt : 0;
-      const remainingPrimeMs = Math.max(0, 320 - elapsedSincePrime);
+      const remainingPrimeMs = Math.max(0, 120 - elapsedSincePrime);
       if (remainingPrimeMs <= 20) {
         startCurtainLift();
       } else {
@@ -208,7 +200,7 @@ export default function Preloader() {
       markAllAssetsReady();
     });
 
-    // 2. Explicitly load self-hosted Hero typography (.woff2) before reveal (zero FOUT flash)
+    // 2. Explicitly load self-hosted Hero typography (.woff2) only — never stall on external below-the-fold Google Fonts
     if (!fontsSettled && document.fonts?.load) {
       const heroSample = "EveryweddinghasastoryWedontjustfilmweddingsWetellyours.";
       const heroFontSpecs = [
@@ -222,53 +214,35 @@ export default function Preloader() {
         '500 16px "SP Hero Manrope"',
       ];
       Promise.race([
-        Promise.all([
-          ...heroFontSpecs.map((spec) => document.fonts.load(spec, heroSample).catch(() => [])),
-          document.fonts.ready.catch(() => {}),
-        ]).then(() => true),
-        new Promise((resolve) => addTimer(() => resolve(true), 3600)),
+        Promise.all(
+          heroFontSpecs.map((spec) => document.fonts.load(spec, heroSample).catch(() => []))
+        ).then(() => true),
+        new Promise((resolve) => addTimer(() => resolve(true), 2400)),
       ]).then(() => {
         fontsSettled = true;
         markAllAssetsReady();
       });
     }
 
-    // 3. Warm exact initial Screen-1 visible MP4s before curtain lifts (adaptive <= 3600ms wait)
-    if (videosWarmed === false) {
-      Promise.race([
-        Promise.all(
-          warmupVideos.map((url) =>
-            fetch(url, { cache: "force-cache", signal: abortController.signal })
-              .then((res) => (res.ok ? res.arrayBuffer() : null))
-              .catch(() => null)
-          )
-        ),
-        new Promise((resolve) => addTimer(resolve, 3600)),
-      ]).then(() => {
-        videosWarmed = true;
-        markAllAssetsReady();
-      });
-    }
-
-    // 4. Start drawing cleanly on client mount (prevents SSR-hydration desync or restart)
+    // 3. Start drawing cleanly on client mount (prevents SSR-hydration desync or restart)
     setPhase("drawing");
 
-    // 5. Sequence Timing (Snappy, continuous fluid motion):
+    // 4. Sequence Timing (Snappy, continuous fluid motion):
     // 0ms - 2050ms: Full contour sketch completes
     // 2050ms - 2950ms: Inside-out color conversion + forward bloom
     addTimer(() => {
       if (!cancelled) setPhase("filling");
     }, 2050);
 
-    // 2630ms: When ready, begin priming Hero <video> decoders behind stationary curtain for smooth lift
+    // 2630ms: When ready, begin priming Hero thumbnail marquee behind stationary curtain for smooth lift
     addTimer(() => {
-      if (!cancelled && criticalImagesDone && fontsSettled && videosWarmed && !primingStartedAt) {
+      if (!cancelled && criticalImagesDone && fontsSettled && !primingStartedAt) {
         document.body.classList.add("sp-preloader-priming");
         primingStartedAt = Date.now();
       }
     }, 2630);
 
-    // 2950ms: Open immediately if visuals, Hero fonts & Screen-1 videos are ready; otherwise breathe briefly (+0.5–1.0s max)
+    // 2950ms: Open immediately if visuals & Hero fonts are ready; otherwise breathe briefly (+0.5–1.0s max)
     addTimer(() => {
       minAnimDoneRef.current = true;
       tryComplete(false);
@@ -282,11 +256,10 @@ export default function Preloader() {
 
     return () => {
       cancelled = true;
-      abortController.abort();
       clearAllTimers();
       document.body.style.overflow = origBodyOverflow;
       document.documentElement.style.overflow = origHtmlOverflow;
-      document.body.classList.remove("sp-preloader-active", "sp-preloader-exiting");
+      document.body.classList.remove("sp-preloader-active", "sp-preloader-priming", "sp-preloader-exiting");
     };
   }, [isHomeRoot]);
 

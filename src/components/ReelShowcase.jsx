@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useEffect, useState, useCallback } from "react";
+import { useRef, useEffect, useLayoutEffect, useState, useCallback } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Link from "next/link";
@@ -16,6 +16,8 @@ import FilmBendStrip from "./FilmBendStrip";
 import ReelVideoModal from "./ReelVideoModal";
 
 gsap.registerPlugin(ScrollTrigger);
+
+const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 // Deterministic initial SSR slice (Epoch 0); updated on client mount for 7-day / 15-day time rotation
 const INITIAL_FEATURED_REELS = getHomepageFeaturedReels(ROTATION_ANCHOR_MS, 0, 0);
@@ -39,9 +41,20 @@ function ReelCoverflow({ reels, onOpen, getCatLabel }) {
     [count],
   );
 
+  const getFallbackWidth = useCallback(() => {
+    const firstCard = cardRefs.current[0];
+    if (firstCard && firstCard.offsetWidth > 0) return firstCard.offsetWidth;
+    if (typeof window !== "undefined") {
+      return Math.min(280, Math.max(180, window.innerWidth * 0.22));
+    }
+    return 240;
+  }, []);
+
   const paint = useCallback(() => {
-    const width = widthRef.current;
+    if (!count) return;
+    const width = widthRef.current || getFallbackWidth();
     if (!width) return;
+    widthRef.current = width;
     const pitch = width * 1.08;
     const pos = posRef.current;
     cardRefs.current.forEach((card, index) => {
@@ -63,7 +76,7 @@ function ReelCoverflow({ reels, onOpen, getCatLabel }) {
         ? "0 0 0 1.5px rgba(212,184,150,0.45), 0 20px 50px rgba(0,0,0,0.6)"
         : "none";
     });
-  }, [count]);
+  }, [count, getFallbackWidth]);
 
   const settle = useCallback((target) => {
     if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
@@ -136,20 +149,22 @@ function ReelCoverflow({ reels, onOpen, getCatLabel }) {
     dragRef.current = null;
   };
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
+    cardRefs.current.length = reels.length;
     const frame = frameRef.current;
     if (!frame) return;
     const measure = () => {
       const card = cardRefs.current[0];
-      if (!card) return;
-      widthRef.current = card.offsetWidth;
+      const measured = card?.offsetWidth || getFallbackWidth();
+      if (measured > 0) widthRef.current = measured;
       paint();
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(frame);
+    if (cardRefs.current[0]) observer.observe(cardRefs.current[0]);
     return () => observer.disconnect();
-  }, [paint]);
+  }, [paint, reels, getFallbackWidth]);
 
   useEffect(() => () => { if (rafRef.current !== null) cancelAnimationFrame(rafRef.current); }, []);
 
@@ -157,7 +172,14 @@ function ReelCoverflow({ reels, onOpen, getCatLabel }) {
 
   return (
     <div ref={containerRef} style={{ width: "100%", userSelect: "none" }}>
-      <style>{`.coverflow-card:hover .cf-play-btn { transform: translate(-50%,-50%) scale(1.1) !important; border-color: rgba(212,184,150,0.95) !important; }`}</style>
+      <style>{`
+        .coverflow-card {
+          transform: translateX(calc(-50% + var(--cf-init-x, 0%))) translateZ(var(--cf-init-z, 0px)) rotateY(var(--cf-init-ry, 0deg));
+          opacity: var(--cf-init-op, 1);
+          z-index: var(--cf-init-zi, 1);
+        }
+        .coverflow-card:hover .cf-play-btn { transform: translate(-50%,-50%) scale(1.1) !important; border-color: rgba(212,184,150,0.95) !important; }
+      `}</style>
       {/* Coverflow track */}
       <div
         ref={frameRef}
@@ -186,7 +208,15 @@ function ReelCoverflow({ reels, onOpen, getCatLabel }) {
             transformStyle: "preserve-3d",
           }}
         >
-          {reels.map((reel, index) => (
+          {reels.map((reel, index) => {
+            let initOffset = index;
+            if (count > 0 && initOffset > count / 2) initOffset -= count;
+            const initDist = Math.abs(initOffset);
+            const initRamp = Math.pow(initDist, 0.56);
+            const initTilt = Math.min(44 * initRamp, 82) * Math.sign(initOffset);
+            const initZ = 80 - 120 * initRamp;
+            const initEdge = Math.min(1, Math.max(0, count / 2 - initDist));
+            return (
             <div
               key={reel.id}
               ref={(node) => { cardRefs.current[index] = node; }}
@@ -216,13 +246,18 @@ function ReelCoverflow({ reels, onOpen, getCatLabel }) {
                 background: "#1a0408",
                 willChange: "transform",
                 transition: "box-shadow 0.4s ease",
+                "--cf-init-x": `${initOffset * 108}%`,
+                "--cf-init-z": `${initZ}px`,
+                "--cf-init-ry": `${-initTilt}deg`,
+                "--cf-init-op": String(initEdge > 0 ? 1 : 0),
+                "--cf-init-zi": String(100 - Math.round(initDist)),
               }}
             >
               <img
                 src={reel.poster}
                 alt={`${reel.title} — ${reel.couple || 'Wedding'} reel by Shaadi Pitara`}
                 draggable={false}
-                loading="eager"
+                loading={index === 0 ? "eager" : "lazy"}
                 decoding="async"
                 style={{
                   width: "100%",
@@ -316,7 +351,8 @@ function ReelCoverflow({ reels, onOpen, getCatLabel }) {
                 </div>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 
@@ -396,7 +432,7 @@ export default function ReelShowcase() {
   const [featuredReels, setFeaturedReels] = useState(INITIAL_FEATURED_REELS);
   const allReels = featuredReels;
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     setFeaturedReels(
       getHomepageFeaturedReels(Date.now(), getWorksEpoch(), getHomepageEpoch())
     );
@@ -405,6 +441,11 @@ export default function ReelShowcase() {
     window.addEventListener("resize", check);
     return () => window.removeEventListener("resize", check);
   }, []);
+
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => ScrollTrigger.refresh());
+    return () => cancelAnimationFrame(raf);
+  }, [isMobile]);
 
   const getCatLabel = useCallback((catId) => {
     const found = reelCategories.find((c) => c.id === catId);

@@ -67,10 +67,12 @@ export default function Navbar() {
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize, { passive: true });
+    window.addEventListener("sp:preloader-done", onResize);
     const timer = setTimeout(onResize, 350);
     return () => {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
+      window.removeEventListener("sp:preloader-done", onResize);
       clearTimeout(timer);
     };
   }, [isStandalone]);
@@ -213,11 +215,13 @@ export default function Navbar() {
     const boundsTimer = setTimeout(measureSectionBounds, 500);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize, { passive: true });
+    window.addEventListener("sp:preloader-done", onResize);
     probe(); // run once on mount
 
     return () => {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
+      window.removeEventListener("sp:preloader-done", onResize);
       clearTimeout(boundsTimer);
       clearTimeout(throttleTimer);
       clearTimeout(urlUpdateTimer);

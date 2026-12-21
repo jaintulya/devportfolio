@@ -34,7 +34,10 @@
   background-repeat: repeat;
   background-size: 600px 600px;
   background-position: center center;
-  transform: translateY(0);
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  contain: layout paint style;
   will-change: transform;
 }
 
@@ -123,6 +126,11 @@
   opacity: 0;
 }
 
+/* Skip duplicate glow rasterization on 50+ microscopic detail paths to cut CPU SVG tessellation nearly in half */
+.sp-gold-stage .glow-group path:nth-child(n + 6) {
+  display: none;
+}
+
 /* ==========================================================================
    PHASE TIMELINE ANIMATIONS (Snappy, continuous fluid motion, zero pauses)
    - Drawing: 0s - 2.05s (First 1.10s canopy + 0.95s letters & jhumkas)
@@ -189,10 +197,19 @@
   animation: spWaitingBreathe 2.6s ease-in-out infinite !important;
 }
 
-/* Phase 5: Smooth curtain reveal -> Preloader curtain slides upward cleanly over static Hero */
+/* Phase 5: Smooth curtain reveal -> Freeze inner animations so GPU slides one flat layer at locked 60/120fps */
 .sp-gold-overlay.sp-phase-exiting {
-  transform: translateY(-100%);
+  transform: translate3d(0, -100%, 0);
   transition: transform 0.60s cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+.sp-gold-overlay.sp-phase-exiting .contour,
+.sp-gold-overlay.sp-phase-exiting .contour-glow,
+.sp-gold-overlay.sp-phase-exiting .contour-svg,
+.sp-gold-overlay.sp-phase-exiting .sp-gold-original-logo,
+.sp-gold-overlay.sp-phase-exiting .sp-gold-stage {
+  animation: none !important;
+  will-change: auto;
 }
 
 /* ==========================================================================
@@ -278,6 +295,12 @@
   }
 }
 
+@media (max-width: 768px) {
+  .sp-gold-stage .glow-group {
+    display: none;
+  }
+}
+
 @media (max-width: 640px) {
   .sp-gold-stage {
     width: 92vw;
@@ -285,11 +308,7 @@
   }
 
   .sp-gold-stage .contour {
-    stroke-width: 2.7;
-  }
-
-  .sp-gold-stage .contour-glow {
-    stroke-width: 5.5;
+    stroke-width: 2.8;
   }
 }
 

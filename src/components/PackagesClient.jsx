@@ -1881,8 +1881,9 @@ export default function PackagesClient() {
           inset: 0;
           pointer-events: none;
           z-index: 1;
-          opacity: 0.04;
-          background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+          opacity: 0.035;
+          background-image: url("/grain.png");
+          background-size: 128px 128px;
         }
 
         /* Always Included grid: 1 fir 2x2 */
@@ -2347,12 +2348,11 @@ export default function PackagesClient() {
               <div className="pkg-hero-visual" data-anim>
                 <div className="hero-ref-photo-wrap">
                   <img
-                    src="https://images.squarespace-cdn.com/content/v1/6013a32a9fd19e5662185fde/1703154535751-HN0PYYVSA6V97UYQJ7VU/TYD_RADHICA_SARTHAK-335.jpg"
+                    src="/thumbnails/De1zCCwshJq.webp"
                     alt="Shaadi Pitara wedding couple celebration"
-                    onError={(e) => {
-                      e.currentTarget.onerror = null;
-                      e.currentTarget.src = "/thumbnails/DdjMVHSM9bC.webp";
-                    }}
+                    fetchPriority="high"
+                    decoding="async"
+                    style={{ objectPosition: "center 66%" }}
                   />
                 </div>
               </div>

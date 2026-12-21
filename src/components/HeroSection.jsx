@@ -4,16 +4,19 @@ import { memo, useEffect, useMemo, useRef, useState } from "react";
 import {
   HERO_80_SLOTS,
   HERO_COL_CAPS,
+  HERO_MED_CAPS,
   HERO_SLOW_CAPS,
   buildDisjointColumns,
   getVisitHeroConfig,
 } from "@/lib/heroWallSeed";
+import { getQualityTier } from "@/lib/quality";
 import "./HeroSection.css";
 
 const HeroReelCard = memo(function HeroReelCard({
   reel,
   slotId,
   colIdx,
+  dupIdx,
   cardIdx,
   isVideoCandidate,
   isMobile,
@@ -22,6 +25,7 @@ const HeroReelCard = memo(function HeroReelCard({
   videosEnabled,
   tabHidden,
   reducedMotion,
+  observeCard,
   requestVideoSlot,
   releaseVideoSlot,
   registerWaiter,
@@ -67,21 +71,15 @@ const HeroReelCard = memo(function HeroReelCard({
     });
   }, [isVideoCandidate, active, tabHidden, videosEnabled, registerScrollCtrl]);
 
-  // Strict visible-only gate: load & play ONLY while card sits cleanly inside viewport; stop & free immediately on exit
+  // Shared single IntersectionObserver gate (eliminates 100+ per-card observer instances)
   useEffect(() => {
     if (!isVideoCandidate || reducedMotion) return;
     const node = cardRef.current;
-    if (!node || typeof IntersectionObserver === "undefined") return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        setInView(entry.isIntersecting);
-      },
-      { rootMargin: isMobile ? "-6% 0px -6% 0px" : "-10% 0px -10% 0px", threshold: 0.18 }
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [isVideoCandidate, isMobile, reducedMotion]);
+    if (!node) return;
+    return observeCard(node, (isIntersecting) => {
+      setInView(isIntersecting);
+    });
+  }, [isVideoCandidate, reducedMotion, observeCard]);
 
   // Pause instantaneously when Hero leaves view; stagger teardown after Works settles
   useEffect(() => {
@@ -161,7 +159,7 @@ const HeroReelCard = memo(function HeroReelCard({
       setStreamReady(true);
       return;
     }
-    const staggerMs = 24 + Math.min(240, colIdx * 28 + (cardIdx % 4) * 18);
+    const staggerMs = 45 + Math.min(480, colIdx * 55 + (cardIdx % 4) * 35);
     const timer = setTimeout(() => setStreamReady(true), staggerMs);
     return () => clearTimeout(timer);
   }, [hasSlot, colIdx, cardIdx]);
@@ -196,7 +194,7 @@ const HeroReelCard = memo(function HeroReelCard({
     };
   }, [hasSlot, streamReady]);
 
-  const isInitialPriority = cardIdx < 4;
+  const isInitialPriority = dupIdx === 0 && cardIdx < (isMobile ? 4 : 3);
 
   return (
     <div
@@ -212,7 +210,7 @@ const HeroReelCard = memo(function HeroReelCard({
         alt=""
         loading={isInitialPriority ? "eager" : "lazy"}
         decoding="async"
-        fetchPriority={isInitialPriority ? "high" : "low"}
+        fetchPriority={isInitialPriority ? "auto" : "low"}
         className="sp-hero-reel-img"
       />
       {hasSlot && streamReady && (
@@ -248,12 +246,16 @@ export default function HeroSection({ active = true }) {
   const scrollCtrlSubsRef = useRef(new Set());
   const scrollResumeTimerRef = useRef(null);
   const isPageScrollingRef = useRef(false);
+  const sharedObserverRef = useRef(null);
+  const sharedObserverMapRef = useRef(new Map());
 
+  const [wallMounted, setWallMounted] = useState(false);
   const [ready, setReady] = useState(false);
   const [videosEnabled, setVideosEnabled] = useState(false);
   const [tabHidden, setTabHidden] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [viewportMode, setViewportMode] = useState("desktop");
+  const [qualityTier, setQualityTier] = useState("high");
   const [slowNet, setSlowNet] = useState(false);
   const [wallSeed, setWallSeed] = useState(0);
   const [maskStep, setMaskStep] = useState(0);
@@ -261,10 +263,12 @@ export default function HeroSection({ active = true }) {
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    // Consume exact same visit seed & starting mask that Preloader warmed (post-hydration)
+    // Resolve visit seed, viewport mode, and device tier once before mounting the decorative reel wall
+    // (eliminates SSR wrong-seed 56-image preload stampede on cold-cache devices)
     const visitCfg = getVisitHeroConfig();
     setWallSeed(visitCfg.wallSeed);
     setMaskStep(visitCfg.maskStep);
+    setQualityTier(getQualityTier());
 
     const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
     if (mq?.matches) setReducedMotion(true);
@@ -283,55 +287,71 @@ export default function HeroSection({ active = true }) {
     syncConn();
     conn?.addEventListener?.("change", syncConn);
 
+    setWallMounted(true);
+
     const onVisChange = () => setTabHidden(document.hidden);
     window.addEventListener("resize", updateMode, { passive: true });
     document.addEventListener("visibilitychange", onVisChange);
 
     let obs;
     let fallbackTimer;
-    let curtainTimer;
+    let videoUnlockTimer;
 
-    const unlockAfterCurtain = (hadCurtainSlide) => {
-      setReady(true);
-      if (!hadCurtainSlide) {
-        setVideosEnabled(true);
-        return;
-      }
-      clearTimeout(curtainTimer);
-      curtainTimer = setTimeout(() => setVideosEnabled(true), 200);
+    const enableVideosAfterCurtain = () => {
+      clearTimeout(videoUnlockTimer);
+      setVideosEnabled(true);
     };
 
-    const checkReady = () => {
+    const syncPreloaderState = () => {
       const preActive = document.body.classList.contains("sp-preloader-active");
       const prePriming = document.body.classList.contains("sp-preloader-priming");
       const preExiting = document.body.classList.contains("sp-preloader-exiting");
       const loaded = document.documentElement.classList.contains("sp-loaded");
+
+      // Start silky thumbnail marquee right as curtain begins to lift (pure GPU translate3d, zero decoder spike)
       if (!preActive || loaded || mq?.matches || prePriming || preExiting) {
-        unlockAfterCurtain(false);
+        setReady(true);
+      }
+
+      // Spin up H.264 <video> decoders ONLY once the 600ms curtain lift finishes so the curtain never drops frames
+      if (!preActive || mq?.matches) {
+        enableVideosAfterCurtain();
         return true;
+      }
+      if (preExiting && !videoUnlockTimer) {
+        videoUnlockTimer = setTimeout(enableVideosAfterCurtain, 620);
       }
       return false;
     };
 
-    if (!checkReady()) {
+    const onPreloaderDone = () => {
+      setReady(true);
+      enableVideosAfterCurtain();
+      obs?.disconnect();
+      clearTimeout(fallbackTimer);
+    };
+    window.addEventListener("sp:preloader-done", onPreloaderDone);
+
+    if (!syncPreloaderState()) {
       obs = new MutationObserver(() => {
-        if (checkReady()) {
+        if (syncPreloaderState()) {
           obs?.disconnect();
           clearTimeout(fallbackTimer);
         }
       });
       obs.observe(document.body, { attributes: true, attributeFilter: ["class"] });
       obs.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
-      fallbackTimer = setTimeout(() => unlockAfterCurtain(false), 4500);
+      fallbackTimer = setTimeout(onPreloaderDone, 4800);
     }
 
     return () => {
       window.removeEventListener("resize", updateMode);
+      window.removeEventListener("sp:preloader-done", onPreloaderDone);
       document.removeEventListener("visibilitychange", onVisChange);
       conn?.removeEventListener?.("change", syncConn);
       obs?.disconnect();
       clearTimeout(fallbackTimer);
-      clearTimeout(curtainTimer);
+      clearTimeout(videoUnlockTimer);
     };
   }, []);
 
@@ -387,12 +407,52 @@ export default function HeroSection({ active = true }) {
     };
   }, [reducedMotion]);
 
-  // 80% live budget across 7 wider laptop columns (16 Desktop / 12 Tablet / 10 Mobile)
-  const capTable = slowNet ? HERO_SLOW_CAPS : HERO_COL_CAPS;
+  // Single shared IntersectionObserver for all Hero reel cards
+  const isMobile = viewportMode === "mobile";
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof IntersectionObserver === "undefined" || reducedMotion) {
+      return;
+    }
+    const map = sharedObserverMapRef.current;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (let i = 0; i < entries.length; i++) {
+          const entry = entries[i];
+          const cb = map.get(entry.target);
+          if (cb) cb(entry.isIntersecting);
+        }
+      },
+      { rootMargin: isMobile ? "-6% 0px -6% 0px" : "-10% 0px -10% 0px", threshold: 0.18 }
+    );
+    sharedObserverRef.current = observer;
+    map.forEach((_, node) => observer.observe(node));
+    return () => {
+      observer.disconnect();
+      if (sharedObserverRef.current === observer) {
+        sharedObserverRef.current = null;
+      }
+    };
+  }, [isMobile, reducedMotion]);
+
+  const observeCard = useMemo(
+    () => (node, cb) => {
+      const map = sharedObserverMapRef.current;
+      map.set(node, cb);
+      sharedObserverRef.current?.observe(node);
+      return () => {
+        map.delete(node);
+        sharedObserverRef.current?.unobserve(node);
+      };
+    },
+    []
+  );
+
+  // Hardware-safe live video budget scaled by device quality tier + viewport + network
+  const isLowBudget = slowNet || qualityTier === "low" || qualityTier === "off";
+  const isMedBudget = !isLowBudget && qualityTier === "medium";
+  const capTable = isLowBudget ? HERO_SLOW_CAPS : isMedBudget ? HERO_MED_CAPS : HERO_COL_CAPS;
   const colCaps = capTable[viewportMode] || capTable.desktop;
-  const maxConcurrentVideos = slowNet
-    ? (viewportMode === "mobile" ? 4 : viewportMode === "tablet" ? 5 : 6)
-    : (viewportMode === "mobile" ? 10 : viewportMode === "tablet" ? 12 : 16);
+  const maxConcurrentVideos = colCaps.reduce((sum, n) => sum + n, 0);
 
   const requestVideoSlot = useMemo(
     () => (id) => {
@@ -462,11 +522,10 @@ export default function HeroSection({ active = true }) {
   // Keep per-visit maskStep fixed so playing reels never pause mid-scroll in central columns
 
   const columnCount = viewportMode === "mobile" ? 6 : viewportMode === "tablet" ? 6 : 7;
-  const isMobile = viewportMode === "mobile";
 
   const columnsData = useMemo(
-    () => buildDisjointColumns(columnCount, isMobile, wallSeed),
-    [columnCount, isMobile, wallSeed]
+    () => (wallMounted ? buildDisjointColumns(columnCount, isMobile, wallSeed) : []),
+    [wallMounted, columnCount, isMobile, wallSeed]
   );
 
   return (
@@ -502,6 +561,7 @@ export default function HeroSection({ active = true }) {
                           slotId={slotId}
                           reel={reel}
                           colIdx={cIdx}
+                          dupIdx={dupIdx}
                           cardIdx={cardIdx}
                           isVideoCandidate={isVideoCandidate}
                           isMobile={isMobile}
@@ -510,6 +570,7 @@ export default function HeroSection({ active = true }) {
                           videosEnabled={videosEnabled}
                           tabHidden={tabHidden}
                           reducedMotion={reducedMotion}
+                          observeCard={observeCard}
                           requestVideoSlot={requestVideoSlot}
                           releaseVideoSlot={releaseVideoSlot}
                           registerWaiter={registerWaiter}

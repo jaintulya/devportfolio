@@ -18,6 +18,7 @@ export default function SmoothScroll({ children, onScroll }) {
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const lenis = new Lenis({
+      autoRaf: false,
       duration: prefersReducedMotion ? 0.01 : 0.95,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: !prefersReducedMotion,
@@ -44,7 +45,7 @@ export default function SmoothScroll({ children, onScroll }) {
       lenis.raf(time * 1000);
     };
     gsap.ticker.add(updateTicker);
-    gsap.ticker.lagSmoothing(500, 33);
+    gsap.ticker.lagSmoothing(0);
 
     // Smooth anchor handling
     const handleDocClick = (e) => {
@@ -76,8 +77,12 @@ export default function SmoothScroll({ children, onScroll }) {
 
     window.addEventListener('resize', handleResize);
 
-    const handleLoad = () => ScrollTrigger.refresh();
+    const handleLoad = () => {
+      lenis.resize();
+      ScrollTrigger.refresh();
+    };
     window.addEventListener('load', handleLoad);
+    window.addEventListener('sp:preloader-done', handleLoad);
 
     // Track normalized mouse coordinates for 3D interactions
     const isTouch = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
@@ -99,6 +104,7 @@ export default function SmoothScroll({ children, onScroll }) {
       gsap.ticker.remove(updateTicker);
       document.removeEventListener('click', handleDocClick);
       window.removeEventListener('load', handleLoad);
+      window.removeEventListener('sp:preloader-done', handleLoad);
       window.removeEventListener('resize', handleResize);
       clearTimeout(refreshTimeout);
       if (!isTouch) {

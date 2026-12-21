@@ -462,19 +462,34 @@ export default function WorkPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [modalOpen, closeModal, navigateModal]);
 
-  // Entrance animations
+  // Entrance animations — run once cards are mounted; batch ScrollTriggers so cards never stall invisible
   useEffect(() => {
+    if (!mounted || isMobile) return;
     const ctx = gsap.context(() => {
-      gsap.utils.toArray(".work-card").forEach((card, i) => {
-        gsap.from(card, {
-          y: 30, opacity: 0, duration: 0.7, ease: "power3.out",
-          delay: (i % 6) * 0.05,
-          scrollTrigger: { trigger: card, start: "top 90%" },
+      const cards = gsap.utils.toArray(".work-card");
+      if (!cards.length) return;
+      gsap.set(cards, { y: 24, opacity: 0 });
+      const revealBatch = (batch) => {
+        gsap.to(batch, {
+          y: 0,
+          opacity: 1,
+          duration: 0.65,
+          ease: "power3.out",
+          stagger: 0.04,
+          overwrite: true,
+          clearProps: "transform",
         });
+      };
+      ScrollTrigger.batch(cards, {
+        start: "top 94%",
+        once: true,
+        onEnter: revealBatch,
+        onEnterBack: revealBatch,
       });
+      ScrollTrigger.refresh();
     }, secRef);
     return () => ctx.revert();
-  }, []);
+  }, [mounted, isMobile, activeWorksReels]);
 
   return (
     <div
@@ -492,10 +507,12 @@ export default function WorkPage() {
         position: "relative",
       }}
     >
-      {/* Texture overlay matching Contact, Review & Footer */}
+      {/* Static lightweight grain texture overlay (zero CPU feTurbulence filter overhead) */}
       <div aria-hidden="true" style={{
-        position: "fixed", inset: 0, pointerEvents: "none", zIndex: 1, opacity: 0.04,
-        backgroundImage: "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")",
+        position: "fixed", inset: 0, pointerEvents: "none", zIndex: 1, opacity: 0.035,
+        backgroundImage: 'url("/grain.png")',
+        backgroundSize: "128px 128px",
+        contain: "strict",
       }} />
 
       <Link href="/#reels" style={{

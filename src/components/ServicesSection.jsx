@@ -60,9 +60,9 @@ export default function ServicesSection() {
       cardRefs.current.forEach((card, i) => {
         if (!card) return;
         gsap.from(card, {
-          y: 40, opacity: 0, duration: 0.8, ease: "power3.out",
-          delay: i * 0.06,
-          scrollTrigger: { trigger: card, start: "top 88%" },
+          y: 36, opacity: 0, duration: 0.75, ease: "power3.out",
+          delay: (i % 3) * 0.06,
+          scrollTrigger: { trigger: card, start: "top 94%", once: true },
         });
       });
     }, secRef);
@@ -91,13 +91,14 @@ export default function ServicesSection() {
         }}
       />
 
-      {/* Texture overlay for web maroon background */}
+      {/* Texture overlay for web maroon background (static grain PNG, zero CPU feTurbulence overhead) */}
       <div
         className="services-maroon-texture"
         aria-hidden="true"
         style={{
-          position: "absolute", inset: 0, pointerEvents: "none", zIndex: 1, opacity: 0.04,
-          backgroundImage: "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")",
+          position: "absolute", inset: 0, pointerEvents: "none", zIndex: 1, opacity: 0.035,
+          backgroundImage: 'url("/grain.png")',
+          backgroundSize: "128px 128px",
         }}
       />
 

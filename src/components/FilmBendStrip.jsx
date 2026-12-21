@@ -1,6 +1,108 @@
 "use client";
-import { useRef, useEffect, useState, useCallback } from "react";
+import { useRef, useEffect, useLayoutEffect, useState, useCallback } from "react";
 import Link from "next/link";
+
+const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
+function DesktopFilmGrid({ reels, onOpen }) {
+  // Pick 8 reels: first from each category (up to 8)
+  const onePerCat = [];
+  const seen = new Set();
+  for (const r of reels) {
+    if (!seen.has(r.category)) {
+      seen.add(r.category);
+      onePerCat.push(r);
+    }
+    if (onePerCat.length === 8) break;
+  }
+  // Fill up to 8 if needed
+  for (const r of reels) {
+    if (onePerCat.length >= 8) break;
+    if (!onePerCat.includes(r)) onePerCat.push(r);
+  }
+
+  return (
+    <div style={{
+      display: "grid",
+      gridTemplateColumns: "repeat(4, 1fr)",
+      gap: "clamp(12px, 1.8vw, 20px)",
+      maxWidth: 900,
+      margin: "0 auto",
+    }}>
+      {onePerCat.map((reel) => (
+        <div
+          key={reel.id}
+          onClick={() => onOpen?.(reel)}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen?.(reel); } }}
+          style={{
+            position: "relative",
+            aspectRatio: "9/16",
+            borderRadius: 10,
+            overflow: "hidden",
+            cursor: "pointer",
+            background: "linear-gradient(180deg, #1A0507 0%, #140406 100%)",
+            border: "1px solid rgba(212,184,150,0.08)",
+            transition: "border-color 0.5s ease, box-shadow 0.5s ease",
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.borderColor = "rgba(212,184,150,0.28)";
+            e.currentTarget.style.boxShadow = "0 16px 40px rgba(0,0,0,0.4)";
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.borderColor = "rgba(212,184,150,0.08)";
+            e.currentTarget.style.boxShadow = "none";
+          }}
+        >
+          <img
+            src={reel.poster}
+            alt={`${reel.title} — ${reel.couple || 'Wedding'} reel by Shaadi Pitara`}
+            loading="lazy"
+            decoding="async"
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              transition: "transform 0.7s cubic-bezier(.23,1,.32,1), filter 0.5s ease",
+            }}
+            onMouseEnter={(e) => { e.currentTarget.style.transform = "scale(1.06)"; e.currentTarget.style.filter = "brightness(1.08)"; }}
+            onMouseLeave={(e) => { e.currentTarget.style.transform = "scale(1)"; e.currentTarget.style.filter = "brightness(1)"; }}
+          />
+          <div aria-hidden="true" style={{
+            position: "absolute", inset: 0, zIndex: 2, pointerEvents: "none",
+            background: "linear-gradient(to top, rgba(20,4,6,0.88) 0%, rgba(20,4,6,0.35) 35%, transparent 65%)",
+          }} />
+
+          {/* Centered Play Button */}
+          <button
+            type="button"
+            onClick={(e) => { e.stopPropagation(); onOpen?.(reel); }}
+            aria-label={`Play ${reel.title}`}
+            style={{
+              position: "absolute", top: "50%", left: "50%",
+              transform: "translate(-50%,-50%)", zIndex: 6,
+              width: 48, height: 48, borderRadius: "50%",
+              background: "rgba(18, 3, 5, 0.72)",
+              border: "1.5px solid rgba(212,184,150,0.7)",
+              backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)",
+              boxShadow: "0 6px 24px rgba(0,0,0,0.6)",
+              display: "flex", alignItems: "center", justifyContent: "center",
+              cursor: "pointer",
+              transition: "transform 0.3s ease, border-color 0.3s ease",
+            }}
+            onMouseEnter={(e) => { e.currentTarget.style.transform = "translate(-50%,-50%) scale(1.1)"; }}
+            onMouseLeave={(e) => { e.currentTarget.style.transform = "translate(-50%,-50%) scale(1)"; }}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="var(--brand-cream)" style={{ marginLeft: 2 }}>
+              <polygon points="6 3 20 12 6 21 6 3" />
+            </svg>
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 /**
  * FilmBendStrip
@@ -9,108 +111,13 @@ import Link from "next/link";
  * Mobile: absolute-positioned curved film bend strip with swipe
  */
 export default function FilmBendStrip({ reels, onOpen, isMobile, onSeeMore }) {
-  // ── Desktop: simple grid ──
   if (!isMobile) {
-    // Pick 8 reels: first from each category (up to 8)
-    const onePerCat = [];
-    const seen = new Set();
-    for (const r of reels) {
-      if (!seen.has(r.category)) {
-        seen.add(r.category);
-        onePerCat.push(r);
-      }
-      if (onePerCat.length === 8) break;
-    }
-    // Fill up to 8 if needed
-    for (const r of reels) {
-      if (onePerCat.length >= 8) break;
-      if (!onePerCat.includes(r)) onePerCat.push(r);
-    }
-
-    return (
-      <div style={{
-        display: "grid",
-        gridTemplateColumns: "repeat(4, 1fr)",
-        gap: "clamp(12px, 1.8vw, 20px)",
-        maxWidth: 900,
-        margin: "0 auto",
-      }}>
-        {onePerCat.map((reel) => (
-          <div
-            key={reel.id}
-            onClick={() => onOpen?.(reel)}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen?.(reel); } }}
-            style={{
-              position: "relative",
-              aspectRatio: "9/16",
-              borderRadius: 10,
-              overflow: "hidden",
-              cursor: "pointer",
-              background: "linear-gradient(180deg, #1A0507 0%, #140406 100%)",
-              border: "1px solid rgba(212,184,150,0.08)",
-              transition: "border-color 0.5s ease, box-shadow 0.5s ease",
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.borderColor = "rgba(212,184,150,0.28)";
-              e.currentTarget.style.boxShadow = "0 16px 40px rgba(0,0,0,0.4)";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.borderColor = "rgba(212,184,150,0.08)";
-              e.currentTarget.style.boxShadow = "none";
-            }}
-          >
-            <img
-              src={reel.poster}
-              alt={`${reel.title} — ${reel.couple || 'Wedding'} reel by Shaadi Pitara`}
-              loading="lazy"
-              decoding="async"
-              style={{
-                width: "100%",
-                height: "100%",
-                objectFit: "cover",
-                transition: "transform 0.7s cubic-bezier(.23,1,.32,1), filter 0.5s ease",
-              }}
-              onMouseEnter={(e) => { e.currentTarget.style.transform = "scale(1.06)"; e.currentTarget.style.filter = "brightness(1.08)"; }}
-              onMouseLeave={(e) => { e.currentTarget.style.transform = "scale(1)"; e.currentTarget.style.filter = "brightness(1)"; }}
-            />
-            <div aria-hidden="true" style={{
-              position: "absolute", inset: 0, zIndex: 2, pointerEvents: "none",
-              background: "linear-gradient(to top, rgba(20,4,6,0.88) 0%, rgba(20,4,6,0.35) 35%, transparent 65%)",
-            }} />
-
-            {/* Centered Play Button */}
-            <button
-              type="button"
-              onClick={(e) => { e.stopPropagation(); onOpen?.(reel); }}
-              aria-label={`Play ${reel.title}`}
-              style={{
-                position: "absolute", top: "50%", left: "50%",
-                transform: "translate(-50%,-50%)", zIndex: 6,
-                width: 48, height: 48, borderRadius: "50%",
-                background: "rgba(18, 3, 5, 0.72)",
-                border: "1.5px solid rgba(212,184,150,0.7)",
-                backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)",
-                boxShadow: "0 6px 24px rgba(0,0,0,0.6)",
-                display: "flex", alignItems: "center", justifyContent: "center",
-                cursor: "pointer",
-                transition: "transform 0.3s ease, border-color 0.3s ease",
-              }}
-              onMouseEnter={(e) => { e.currentTarget.style.transform = "translate(-50%,-50%) scale(1.1)"; }}
-              onMouseLeave={(e) => { e.currentTarget.style.transform = "translate(-50%,-50%) scale(1)"; }}
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="var(--brand-cream)" style={{ marginLeft: 2 }}>
-                <polygon points="6 3 20 12 6 21 6 3" />
-              </svg>
-            </button>
-          </div>
-        ))}
-      </div>
-    );
+    return <DesktopFilmGrid reels={reels} onOpen={onOpen} />;
   }
+  return <MobileFilmBendStrip reels={reels} onOpen={onOpen} onSeeMore={onSeeMore} />;
+}
 
-  // ── Mobile: Film bend strip ──
+function MobileFilmBendStrip({ reels, onOpen, onSeeMore }) {
   const stageRef = useRef(null);
   const cardRefs = useRef([]);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -587,6 +594,12 @@ export default function FilmBendStrip({ reels, onOpen, isMobile, onSeeMore }) {
     };
   }, [playSwipeToStack]);
 
+  // Re-position all cards synchronously before paint whenever reels rotate (e.g. epoch swap)
+  useIsomorphicLayoutEffect(() => {
+    cardRefs.current.length = reels.length;
+    applySlots(false, false);
+  }, [reels, applySlots]);
+
   // Trigger flower bloom animation when isBloomed state changes
   useEffect(() => {
     applySlots(true, true);
@@ -702,7 +715,7 @@ export default function FilmBendStrip({ reels, onOpen, isMobile, onSeeMore }) {
                 transform: "translate(-50%,-50%) scale(0.5)",
               }}
             >
-              <img src={reel.poster} alt={`${reel.title} — ${reel.couple || 'Wedding'} reel by Shaadi Pitara`} loading="eager" decoding="async" style={{
+              <img src={reel.poster} alt={`${reel.title} — ${reel.couple || 'Wedding'} reel by Shaadi Pitara`} loading={isCenter ? "eager" : "lazy"} decoding="async" style={{
                 width: "100%", height: "100%", objectFit: "cover",
                 transition: "transform 0.7s cubic-bezier(.23,1,.32,1), filter 0.5s ease",
                 transform: isCenter ? "scale(1)" : "scale(1.06)",

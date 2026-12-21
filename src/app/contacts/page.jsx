@@ -18,8 +18,8 @@ export const metadata = {
     images: [
       {
         url: "/logo.jpg",
-        width: 1200,
-        height: 630,
+        width: 1024,
+        height: 1024,
         alt: "Contact Shaadi Pitara",
       },
     ],
