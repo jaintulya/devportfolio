@@ -18,22 +18,45 @@ const HeroReelCard = memo(function HeroReelCard({
 }) {
   // Reverse columns start at translate3d(0, -50%, 0), so dupIdx === 1 holds Screen-1 visible cards
   const isInitialPriority = (isReverseCol ? dupIdx === 1 : dupIdx === 0) && cardIdx < (isMobile ? 5 : 4);
+  const pressRef = useRef(null);
 
-  const handleClick = (e) => {
+  // Capture exact card coords & pointer on pointerdown so moving marquee cards never drop a click
+  const handlePointerDown = (e) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
     const rect = e.currentTarget.getBoundingClientRect();
-    onSelectReel?.(reel.code, {
-      left: rect.left,
-      top: rect.top,
-      width: rect.width,
-      height: rect.height,
-    });
+    pressRef.current = {
+      x: e.clientX,
+      y: e.clientY,
+      rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+    };
+  };
+
+  const handlePointerUp = (e) => {
+    const start = pressRef.current;
+    pressRef.current = null;
+    try { e.currentTarget.releasePointerCapture(e.pointerId); } catch {}
+    if (!start) return;
+    if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) return;
+    onSelectReel?.(reel.code, start.rect);
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      const rect = e.currentTarget.getBoundingClientRect();
+      onSelectReel?.(reel.code, { left: rect.left, top: rect.top, width: rect.width, height: rect.height });
+    }
   };
 
   return (
     <button
       type="button"
       className="sp-hero-reel"
-      onClick={handleClick}
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={() => { pressRef.current = null; }}
+      onKeyDown={handleKeyDown}
       tabIndex={dupIdx === 1 ? -1 : 0}
       aria-label={`Watch reel: ${reel.title}`}
       data-col={colIdx}
@@ -64,7 +87,6 @@ export default function HeroSection({ active = true }) {
   const [reducedMotion, setReducedMotion] = useState(false);
   const [viewportMode, setViewportMode] = useState("desktop");
   const [wallSeed, setWallSeed] = useState(0);
-  const [pointerActive, setPointerActive] = useState(false);
   const [selectedState, setSelectedState] = useState(null);
 
   const selectedReel = selectedState?.reel || null;
@@ -187,15 +209,6 @@ export default function HeroSection({ active = true }) {
     };
   }, [active, reducedMotion, selectedReel]);
 
-  // Activate desktop hover-pause only after the user actually moves their mouse
-  useEffect(() => {
-    if (typeof window === "undefined" || pointerActive) return;
-    if (!window.matchMedia?.("(pointer: fine)")?.matches) return;
-    const onFirstMove = () => setPointerActive(true);
-    window.addEventListener("pointermove", onFirstMove, { passive: true, once: true });
-    return () => window.removeEventListener("pointermove", onFirstMove);
-  }, [pointerActive]);
-
   const isMobile = viewportMode === "mobile";
   const columnCount = viewportMode === "mobile" ? 6 : viewportMode === "tablet" ? 7 : 8;
 
@@ -209,7 +222,7 @@ export default function HeroSection({ active = true }) {
       id="hero"
       ref={heroRef}
       aria-label="Hero Introduction"
-      className={`sp-hero ${ready ? "sp-hero-ready" : ""} ${pointerActive ? "sp-pointer-active" : ""} ${!active || tabHidden || selectedReel ? "sp-hero-paused" : ""}`}
+      className={`sp-hero ${ready ? "sp-hero-ready" : ""} ${!active || tabHidden || selectedReel ? "sp-hero-paused" : ""}`}
     >
       {/* ShaadiPitara maroon texture surface */}
       <div className="sp-hero-texture" aria-hidden="true" />

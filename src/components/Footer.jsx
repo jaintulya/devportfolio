@@ -1,6 +1,5 @@
 "use client";
 import Link from "next/link";
-import Image from "next/image";
 
 const WHATSAPP_URL = `https://wa.me/919377150889?text=${encodeURIComponent("Hi Shaadi Pitara, I would like to enquire about your wedding services. Please share more details. Thank you!")}`;
 
@@ -41,8 +40,16 @@ export default function Footer() {
           {/* Brand column */}
           <div style={{ maxWidth: 400 }}>
             <div style={{ marginBottom: 18, display: "flex", alignItems: "center", gap: 12 }}>
-              <div style={{ position: "relative", width: 38, height: 38, borderRadius: 8, overflow: "hidden" }}>
-                <Image src="/logo.jpg" alt="Shaadi Pitara — Cinematic Wedding Reels & Content Studio Logo" fill sizes="38px" style={{ objectFit: "cover" }} />
+              <div style={{ position: "relative", width: 38, height: 38, borderRadius: 8, overflow: "hidden", flexShrink: 0, background: "#2A0608" }}>
+                <img
+                  src="/footer-logo.webp"
+                  alt="Shaadi Pitara — Cinematic Wedding Reels & Content Studio Logo"
+                  width={38}
+                  height={38}
+                  loading="eager"
+                  decoding="async"
+                  style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                />
               </div>
               <span style={{
                 fontFamily: "var(--font-display, serif)",

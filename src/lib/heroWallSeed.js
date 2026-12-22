@@ -54,14 +54,33 @@ function buildShuffledPool(seed) {
 export function buildDisjointColumns(columnCount, isMobile, seed = 0) {
   const cardsPerSet = 10;
   const pool = buildShuffledPool(seed);
-  const usageCount = new Map(pool.map((r) => [r.code, 0]));
-  const columns = [];
+  const columns = new Array(columnCount);
+
+  // Desktop/tablet: fill the bright RIGHT half first so all 24 unique reels are guaranteed visible there;
+  // the LEFT half (behind text) only reuses reels from that same right-side deck.
+  const rightCount = isMobile ? columnCount : Math.ceil(columnCount / 2);
+  const rightStart = columnCount - rightCount;
+  const buildOrder = [];
+  for (let c = rightStart; c < columnCount; c++) buildOrder.push(c);
+  for (let c = rightStart - 1; c >= 0; c--) buildOrder.push(c);
+
+  const rightUsage = new Map(pool.map((r) => [r.code, 0]));
+  const totalUsage = new Map(pool.map((r) => [r.code, 0]));
   let cursor = seed ? Math.floor(mulberry32(seed + 17)() * pool.length) : 0;
 
-  for (let cIdx = 0; cIdx < columnCount; cIdx++) {
-    const prevColCodes = cIdx > 0 ? new Set(columns[cIdx - 1].cards.map((c) => c.reel.code)) : new Set();
-    const prev2ColCodes = cIdx > 1 ? new Set(columns[cIdx - 2].cards.map((c) => c.reel.code)) : new Set();
-    const prev3ColCodes = cIdx > 2 ? new Set(columns[cIdx - 3].cards.map((c) => c.reel.code)) : new Set();
+  for (const cIdx of buildOrder) {
+    const isRightHalf = cIdx >= rightStart;
+    const neighborCodes = new Set();
+    for (const delta of [-1, 1]) {
+      const nb = columns[cIdx + delta];
+      if (nb) nb.cards.forEach((c) => neighborCodes.add(c.reel.code));
+    }
+    const farNeighborCodes = new Set();
+    for (const delta of [-2, 2]) {
+      const nb = columns[cIdx + delta];
+      if (nb) nb.cards.forEach((c) => farNeighborCodes.add(c.reel.code));
+    }
+
     const thisColCodes = new Set();
     const chosen = [];
 
@@ -71,13 +90,13 @@ export function buildDisjointColumns(columnCount, isMobile, seed = 0) {
 
       for (let k = 0; k < pool.length; k++) {
         const candidate = pool[(cursor + k) % pool.length];
-        if (thisColCodes.has(candidate.code) || prevColCodes.has(candidate.code)) {
+        if (thisColCodes.has(candidate.code) || neighborCodes.has(candidate.code)) {
           continue;
         }
-        const penalty =
-          (usageCount.get(candidate.code) || 0) * 10 +
-          (prev2ColCodes.has(candidate.code) ? 20 : 0) +
-          (prev3ColCodes.has(candidate.code) ? 5 : 0);
+        const usageScore = isRightHalf
+          ? (rightUsage.get(candidate.code) || 0) * 100
+          : (totalUsage.get(candidate.code) || 0) * 10;
+        const penalty = usageScore + (farNeighborCodes.has(candidate.code) ? 20 : 0);
         if (penalty < bestScore) {
           bestScore = penalty;
           best = candidate;
@@ -90,18 +109,21 @@ export function buildDisjointColumns(columnCount, isMobile, seed = 0) {
 
       cursor = (pool.indexOf(best) + 3) % pool.length;
       thisColCodes.add(best.code);
-      usageCount.set(best.code, (usageCount.get(best.code) || 0) + 1);
+      totalUsage.set(best.code, (totalUsage.get(best.code) || 0) + 1);
+      if (isRightHalf) {
+        rightUsage.set(best.code, (rightUsage.get(best.code) || 0) + 1);
+      }
 
       chosen.push({ reel: best, cardIdx });
     }
 
     const speedSec = isMobile ? 36 + (cIdx % 4) * 6 : 52 + (cIdx % 4) * 10;
-    columns.push({
+    columns[cIdx] = {
       cIdx,
       duration: `${speedSec}s`,
       direction: cIdx % 2 ? "reverse" : "normal",
       cards: chosen,
-    });
+    };
   }
 
   return columns;

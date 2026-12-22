@@ -92,12 +92,6 @@
   will-change: auto;
 }
 
-@media (pointer: fine) {
-  .sp-pointer-active .sp-hero-column:hover .sp-hero-track {
-    animation-play-state: paused;
-  }
-}
-
 .sp-hero-paused .sp-hero-wall {
   will-change: auto;
 }
