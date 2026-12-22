@@ -316,25 +316,6 @@ const fixedViralReels = [
 const rotatingArchiveByCategory = {
   "editorial": [
     {
-      "id": "Dg4P4PdTfr5",
-      "sc": "Dg4P4PdTfr5",
-      "category": "editorial",
-      "title": "You & Me Forever",
-      "couple": "You & Me Forever",
-      "location": "India",
-      "description": "Crimson heritage bridal portraiture & timeless wedding couture details captured effortlessly ❤️♾️",
-      "viewsNum": 33900,
-      "views": "33.9K",
-      "isFixed": false,
-      "vercelHero": false,
-      "brandLogo": "SP",
-      "isCkp": false,
-      "aspect": "9:16",
-      "poster": "/thumbnails/Dg4P4PdTfr5.webp",
-      "videoUrl": "https://res.cloudinary.com/dvlbmmboc/video/upload/v1797246647/shaadipitara/reels/Dg4P4PdTfr5.mp4",
-      "embedUrl": "https://www.instagram.com/reel/Dg4P4PdTfr5/"
-    },
-    {
       "id": "DdgURc9z5DC",
       "sc": "DdgURc9z5DC",
       "category": "editorial",
