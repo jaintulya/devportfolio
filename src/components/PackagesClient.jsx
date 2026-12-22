@@ -157,8 +157,8 @@ const Icon = {
 ══════════════════════════════════════════ */
 const PRICING = {
   classic: { 2: "₹40,000", 3: "₹60,000", 4: "₹80,000" },
-  luxe:    { 2: "₹70,000", 3: "₹90,000", 4: "₹1,10,000" },
-  royal:   { 2: "₹1,00,000", 3: "₹1,20,000", 4: "₹1,40,000" },
+  luxe: { 2: "₹70,000", 3: "₹90,000", 4: "₹1,10,000" },
+  royal: { 2: "₹1,00,000", 3: "₹1,20,000", 4: "₹1,40,000" },
 };
 
 const WA_NUMBER = "919377150889";
@@ -362,20 +362,20 @@ function PackageCard({ pkg, days, animRef, index = 0 }) {
   const bg = isRoyal
     ? "linear-gradient(160deg, #FFF9EE 0%, #F5E5C9 45%, #EED2A4 100%)"
     : isLuxe
-    ? "linear-gradient(160deg, #FFFDF9 0%, #F6E5CB 100%)"
-    : "linear-gradient(165deg, #FAF5EE 0%, #F5ECE0 100%)";
+      ? "linear-gradient(160deg, #FFFDF9 0%, #F6E5CB 100%)"
+      : "linear-gradient(165deg, #FAF5EE 0%, #F5ECE0 100%)";
 
   const border = isRoyal
     ? "2px solid #C49647"
     : isLuxe
-    ? "2px solid #C4965F"
-    : "1.5px solid rgba(196,150,95,0.38)";
+      ? "2px solid #C4965F"
+      : "1.5px solid rgba(196,150,95,0.38)";
 
   const shadow = isRoyal
     ? "0 28px 65px rgba(0,0,0,0.46), 0 0 0 1px rgba(212,175,55,0.45), inset 0 1px 0 rgba(255,255,255,0.95)"
     : isLuxe
-    ? "0 24px 60px rgba(0,0,0,0.42), 0 0 0 1px rgba(196,150,95,0.4), inset 0 1px 0 rgba(255,255,255,0.95)"
-    : "0 16px 44px rgba(0,0,0,0.32), inset 0 1px 0 rgba(255,255,255,0.85)";
+      ? "0 24px 60px rgba(0,0,0,0.42), 0 0 0 1px rgba(196,150,95,0.4), inset 0 1px 0 rgba(255,255,255,0.95)"
+      : "0 16px 44px rgba(0,0,0,0.32), inset 0 1px 0 rgba(255,255,255,0.85)";
 
   const nameColor = isRoyal ? "#1C0507" : "#2E0A0D";
   const textColor = isRoyal ? "#1C0507" : isLuxe ? "rgba(46,10,13,0.88)" : "rgba(46,10,13,0.82)";
@@ -1683,7 +1683,8 @@ export default function PackagesClient() {
 
   return (
     <>
-      <style dangerouslySetInnerHTML={{ __html: `
+      <style dangerouslySetInnerHTML={{
+        __html: `
         /* Responsive package cards */
         .pkg-grid {
           display: grid;
@@ -2348,11 +2349,11 @@ export default function PackagesClient() {
               <div className="pkg-hero-visual" data-anim>
                 <div className="hero-ref-photo-wrap">
                   <img
-                    src="/thumbnails/De1zCCwshJq.webp"
-                    alt="Shaadi Pitara wedding couple celebration"
+                    src="/packages-hero.webp"
+                    alt="Shaadi Pitara varmala couple raising hands"
                     fetchPriority="high"
                     decoding="async"
-                    style={{ objectPosition: "center 66%" }}
+                    style={{ objectPosition: "center 56%" }}
                   />
                 </div>
               </div>

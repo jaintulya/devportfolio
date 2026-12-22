@@ -29,30 +29,6 @@ export const HERO_WALL_REELS = [
   { code: "Dgzbk3szn34", title: "This Is the Indian Wedding", tone1: "#93905c", tone2: "#343322" },
 ];
 
-// Anti-clump 80% schedule (8 playing, 2 paused at indices 4 & 9): max separation vertically & horizontally
-export const HERO_80_SLOTS = new Set([0, 1, 2, 3, 5, 6, 7, 8]);
-
-// Hardware-safe decoder budgets by quality tier & viewport (prevents software H.264 fallback on phones/laptops)
-export const HERO_COL_CAPS = {
-  desktop: [2, 2, 3, 2, 2, 2, 1], // sum = 14 on high-tier desktop
-  tablet: [2, 2, 2, 2, 1, 1],     // sum = 10 on high-tier tablet
-  mobile: [1, 1, 1, 1, 1, 1],     // sum = 6 on high-tier mobile (strictly hardware-accelerated)
-};
-
-// Medium-tier device caps (<=4 cores or <=4GB RAM)
-export const HERO_MED_CAPS = {
-  desktop: [1, 2, 2, 1, 1, 1, 1], // sum = 9
-  tablet: [1, 1, 2, 1, 1, 1],     // sum = 7
-  mobile: [1, 1, 1, 1, 1, 0],     // sum = 5
-};
-
-// Lightweight fallback quotas on low-end devices (<=2 cores/<=2GB) or slow 2G/3G / Save-Data mode
-export const HERO_SLOW_CAPS = {
-  desktop: [1, 0, 1, 1, 1, 0, 1], // sum = 5
-  tablet: [1, 0, 1, 1, 0, 1],     // sum = 4
-  mobile: [1, 0, 1, 0, 1, 0],     // sum = 3
-};
-
 function mulberry32(seed) {
   let a = seed >>> 0;
   return function () {
@@ -149,32 +125,23 @@ export function getVisitHeroConfig() {
   return cfg;
 }
 
-export function getInitialVisibleHeroMedia(viewportMode, wallSeed, maskStep) {
-  const columnCount = viewportMode === "mobile" ? 6 : viewportMode === "tablet" ? 6 : 7;
+export function getInitialVisibleHeroMedia(viewportMode, wallSeed) {
+  const columnCount = viewportMode === "mobile" ? 6 : viewportMode === "tablet" ? 7 : 8;
   const isMobile = viewportMode === "mobile";
-  const caps = HERO_COL_CAPS[viewportMode] || HERO_COL_CAPS.desktop;
   const cols = buildDisjointColumns(columnCount, isMobile, wallSeed);
   const visibleRows = isMobile ? 5 : 4;
 
   const thumbSet = new Set();
-  const videoSet = new Set();
 
-  cols.forEach((col, cIdx) => {
-    let colVideos = 0;
-    const colCap = caps[cIdx] ?? 1;
+  cols.forEach((col) => {
     for (let r = 0; r < visibleRows; r++) {
       const card = col.cards[r];
       if (!card) continue;
       thumbSet.add(card.reel.code);
-      if (colVideos < colCap && HERO_80_SLOTS.has((card.cardIdx + cIdx * 2 + maskStep) % 10)) {
-        videoSet.add(card.reel.code);
-        colVideos++;
-      }
     }
   });
 
   return {
     thumbCodes: Array.from(thumbSet),
-    videoCodes: Array.from(videoSet),
   };
 }

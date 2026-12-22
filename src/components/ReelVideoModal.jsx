@@ -22,18 +22,28 @@ export default function ReelVideoModal({
   categoryLabel = "",
   isMobile = false,
   minimalOnly = false,
+  showCaption = false,
+  sourceRect = null,
   onClose,
   onNavigate,
   onSelectIndex,
 }) {
   const videoRef = useRef(null);
   const playerBoxRef = useRef(null);
+  const minimalCardRef = useRef(null);
   const thumbRefs = useRef([]);
   const wantsMutedRef = useRef(false);
+  const lastVolumeRef = useRef(1);
+  const isSeekingRef = useRef(false);
+  const isDraggingVolRef = useRef(false);
+  const seekBarRef = useRef(null);
+  const volTrackRef = useRef(null);
 
   const [mounted, setMounted] = useState(false);
   const [isPlaying, setIsPlaying] = useState(true);
   const [isMuted, setIsMuted] = useState(false);
+  const [volume, setVolume] = useState(1);
+  const [showVolumeSlider, setShowVolumeSlider] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isBuffering, setIsBuffering] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -149,7 +159,51 @@ export default function ReelVideoModal({
     vid.muted = nextMuted;
     wantsMutedRef.current = nextMuted;
     setIsMuted(nextMuted);
-    if (!nextMuted) setNeedsSoundTap(false);
+    if (!nextMuted) {
+      const restoreVol = lastVolumeRef.current > 0.02 ? lastVolumeRef.current : 1;
+      vid.volume = restoreVol;
+      setVolume(restoreVol);
+      setNeedsSoundTap(false);
+    }
+  }, []);
+
+  const applyVolumeFromClientY = useCallback((clientY) => {
+    const track = volTrackRef.current;
+    const vid = videoRef.current;
+    if (!track || !vid) return;
+    const rect = track.getBoundingClientRect();
+    if (rect.height <= 0) return;
+    const ratio = Math.max(0, Math.min(1, (rect.bottom - clientY) / rect.height));
+    vid.volume = ratio;
+    const nowMuted = ratio <= 0.005;
+    vid.muted = nowMuted;
+    wantsMutedRef.current = nowMuted;
+    setIsMuted(nowMuted);
+    setVolume(ratio);
+    if (!nowMuted) {
+      lastVolumeRef.current = ratio;
+      setNeedsSoundTap(false);
+    }
+  }, []);
+
+  const handleVolumePointerDown = useCallback((e) => {
+    e.stopPropagation();
+    isDraggingVolRef.current = true;
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
+    applyVolumeFromClientY(e.clientY);
+  }, [applyVolumeFromClientY]);
+
+  const handleVolumePointerMove = useCallback((e) => {
+    if (!isDraggingVolRef.current) return;
+    e.stopPropagation();
+    applyVolumeFromClientY(e.clientY);
+  }, [applyVolumeFromClientY]);
+
+  const handleVolumePointerUp = useCallback((e) => {
+    if (!isDraggingVolRef.current) return;
+    e.stopPropagation();
+    isDraggingVolRef.current = false;
+    try { e.currentTarget.releasePointerCapture(e.pointerId); } catch {}
   }, []);
 
   const toggleFullscreen = useCallback(async (e) => {
@@ -184,7 +238,7 @@ export default function ReelVideoModal({
       if (vid?.webkitEnterFullscreen) {
         try {
           vid.webkitEnterFullscreen();
-        } catch {}
+        } catch { }
       }
     }
   }, []);
@@ -218,14 +272,40 @@ export default function ReelVideoModal({
     };
   }, [isOpen, reel?.id]);
 
-  const handleSeek = useCallback((e) => {
-    e.stopPropagation();
+  const seekToClientX = useCallback((clientX) => {
     const vid = videoRef.current;
-    if (!vid || !Number.isFinite(vid.duration) || vid.duration <= 0) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    const bar = seekBarRef.current;
+    if (!vid || !bar || !Number.isFinite(vid.duration) || vid.duration <= 0) return;
+    const rect = bar.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
     vid.currentTime = ratio * vid.duration;
     setCurrentTime(vid.currentTime);
+  }, []);
+
+  const handleSeek = useCallback((e) => {
+    e.stopPropagation();
+    seekToClientX(e.clientX);
+  }, [seekToClientX]);
+
+  const handleSeekPointerDown = useCallback((e) => {
+    e.stopPropagation();
+    isSeekingRef.current = true;
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
+    seekToClientX(e.clientX);
+  }, [seekToClientX]);
+
+  const handleSeekPointerMove = useCallback((e) => {
+    if (!isSeekingRef.current) return;
+    e.stopPropagation();
+    seekToClientX(e.clientX);
+  }, [seekToClientX]);
+
+  const handleSeekPointerUp = useCallback((e) => {
+    if (!isSeekingRef.current) return;
+    e.stopPropagation();
+    isSeekingRef.current = false;
+    try { e.currentTarget.releasePointerCapture(e.pointerId); } catch {}
   }, []);
 
   useEffect(() => {
@@ -260,6 +340,39 @@ export default function ReelVideoModal({
     }
   }, [isOpen, activeIndex, isMobile, minimalOnly, reel?.id]);
 
+  // Smooth GPU lift-up from clicked Hero thumbnail rect into the centered minimal modal
+  useEffect(() => {
+    if (!isOpen || !minimalOnly || !reel) return;
+    const el = minimalCardRef.current;
+    if (!el || typeof el.animate !== "function") return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return;
+
+    let fromTransform = "translate3d(0, 32px, 0) scale(0.92)";
+    if (sourceRect && sourceRect.width > 0 && sourceRect.height > 0) {
+      const target = el.getBoundingClientRect();
+      if (target.width > 0 && target.height > 0) {
+        const dx = sourceRect.left + sourceRect.width * 0.5 - (target.left + target.width * 0.5);
+        const dy = sourceRect.top + sourceRect.height * 0.5 - (target.top + target.height * 0.5);
+        const sx = Math.max(0.2, Math.min(1, sourceRect.width / target.width));
+        const sy = Math.max(0.2, Math.min(1, sourceRect.height / target.height));
+        fromTransform = `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})`;
+      }
+    }
+
+    const anim = el.animate(
+      [
+        { transform: fromTransform, opacity: 0.72 },
+        { transform: "translate3d(0, 0, 0) scale(1)", opacity: 1 },
+      ],
+      {
+        duration: 420,
+        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+        fill: "both",
+      }
+    );
+    return () => anim.cancel();
+  }, [isOpen, minimalOnly, reel?.id, sourceRect]);
+
   if (!mounted || !isOpen || !reel || typeof document === "undefined") {
     return null;
   }
@@ -283,12 +396,16 @@ export default function ReelVideoModal({
   const igHref =
     reel.embedUrl || "https://www.instagram.com/shaadi.pitara/";
 
+  const minimalHeightExpr = showCaption
+    ? isMobile ? "min(72svh, 580px)" : "min(76svh, 660px)"
+    : isMobile ? "min(76svh, 580px)" : "min(82vh, 660px)";
+
   // Shared portrait video box styles matching expandCardAnimation pixel-for-pixel (zero black pillars)
   const videoBoxStyle = minimalOnly
     ? {
       position: "relative",
-      height: isMobile ? "min(76svh, 580px)" : "min(82vh, 660px)",
-      width: isMobile ? "calc(min(76svh, 580px) * 9 / 16)" : "calc(min(82vh, 660px) * 9 / 16)",
+      height: minimalHeightExpr,
+      width: `calc(${minimalHeightExpr} * 9 / 16)`,
       maxWidth: "88vw",
       aspectRatio: "9 / 16",
       borderRadius: 18,
@@ -600,7 +717,12 @@ export default function ReelVideoModal({
         </button>
 
         <div
+          ref={seekBarRef}
           onClick={handleSeek}
+          onPointerDown={handleSeekPointerDown}
+          onPointerMove={handleSeekPointerMove}
+          onPointerUp={handleSeekPointerUp}
+          onPointerCancel={handleSeekPointerUp}
           role="slider"
           aria-label="Seek video timeline"
           aria-valuemin={0}
@@ -608,19 +730,21 @@ export default function ReelVideoModal({
           aria-valuenow={Math.round(currentTime)}
           style={{
             flex: 1,
-            height: 18,
+            height: 22,
             display: "flex",
             alignItems: "center",
             cursor: "pointer",
+            touchAction: "none",
+            position: "relative",
           }}
         >
           <div
             style={{
+              position: "relative",
               width: "100%",
               height: 3.5,
               borderRadius: 4,
-              background: "rgba(246,229,203,0.25)",
-              overflow: "hidden",
+              background: "rgba(246,229,203,0.28)",
             }}
           >
             <div
@@ -629,46 +753,154 @@ export default function ReelVideoModal({
                 height: "100%",
                 background: "var(--brand-gold)",
                 borderRadius: 4,
-                transition: "width 0.08s linear",
+                transition: isSeekingRef.current ? "none" : "width 0.08s linear",
+              }}
+            />
+            <div
+              aria-hidden="true"
+              style={{
+                position: "absolute",
+                top: "50%",
+                left: `${progressPct}%`,
+                width: isMobile ? 12 : 11,
+                height: isMobile ? 12 : 11,
+                borderRadius: "50%",
+                background: "#FFFFFF",
+                boxShadow: "0 1px 6px rgba(0,0,0,0.65)",
+                transform: "translate(-50%, -50%)",
+                transition: isSeekingRef.current ? "none" : "left 0.08s linear",
+                pointerEvents: "none",
               }}
             />
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={toggleMute}
-          aria-label={isMuted ? "Unmute sound" : "Mute sound"}
-          style={{
-            width: isMobile ? 28 : 26,
-            height: isMobile ? 28 : 26,
-            borderRadius: "50%",
-            background: isMuted
-              ? "rgba(212,184,150,0.12)"
-              : "rgba(212,184,150,0.24)",
-            border: "1px solid rgba(212,184,150,0.34)",
-            color: isMuted ? "rgba(246,229,203,0.72)" : "var(--brand-gold)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            cursor: "pointer",
-            flexShrink: 0,
-          }}
+        <div
+          style={{ position: "relative", display: "flex", alignItems: "center", flexShrink: 0 }}
+          onMouseEnter={() => { if (!isMobile) setShowVolumeSlider(true); }}
+          onMouseLeave={() => { if (!isDraggingVolRef.current) setShowVolumeSlider(false); }}
         >
-          {isMuted ? (
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M11 5L6 9H2v6h4l5 4V5z" />
-              <line x1="23" y1="9" x2="17" y2="15" />
-              <line x1="17" y1="9" x2="23" y2="15" />
-            </svg>
-          ) : (
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M11 5L6 9H2v6h4l5 4V5z" />
-              <path d="M15.54 8.46a5 5 0 010 7.07" />
-              <path d="M19.07 4.93a10 10 0 010 14.14" />
-            </svg>
+          {!isMobile && showVolumeSlider && (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                position: "absolute",
+                bottom: "calc(100% + 4px)",
+                left: "50%",
+                transform: "translateX(-50%)",
+                width: 34,
+                height: 108,
+                padding: "12px 0",
+                borderRadius: 999,
+                background: "rgba(32, 24, 27, 0.92)",
+                border: "1px solid rgba(246, 229, 203, 0.22)",
+                boxShadow: "0 10px 26px rgba(0, 0, 0, 0.55)",
+                backdropFilter: "blur(8px)",
+                WebkitBackdropFilter: "blur(8px)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                zIndex: 12,
+              }}
+            >
+              <div
+                ref={volTrackRef}
+                role="slider"
+                aria-label="Volume"
+                aria-orientation="vertical"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round((isMuted ? 0 : volume) * 100)}
+                onPointerDown={handleVolumePointerDown}
+                onPointerMove={handleVolumePointerMove}
+                onPointerUp={handleVolumePointerUp}
+                onPointerCancel={handleVolumePointerUp}
+                style={{
+                  position: "relative",
+                  width: 18,
+                  height: "100%",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  cursor: "pointer",
+                  touchAction: "none",
+                }}
+              >
+                <div
+                  style={{
+                    position: "relative",
+                    width: 4,
+                    height: "100%",
+                    borderRadius: 999,
+                    background: "rgba(255,255,255,0.28)",
+                  }}
+                >
+                  <div
+                    style={{
+                      position: "absolute",
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      height: `${(isMuted ? 0 : volume) * 100}%`,
+                      borderRadius: 999,
+                      background: "var(--brand-gold)",
+                    }}
+                  />
+                  <div
+                    aria-hidden="true"
+                    style={{
+                      position: "absolute",
+                      left: "50%",
+                      bottom: `${(isMuted ? 0 : volume) * 100}%`,
+                      width: 13,
+                      height: 13,
+                      borderRadius: "50%",
+                      background: "#FFFFFF",
+                      boxShadow: "0 1px 6px rgba(0,0,0,0.6)",
+                      transform: "translate(-50%, 50%)",
+                      pointerEvents: "none",
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
           )}
-        </button>
+
+          <button
+            type="button"
+            onClick={toggleMute}
+            aria-label={isMuted ? "Unmute sound" : "Mute sound"}
+            style={{
+              width: isMobile ? 28 : 26,
+              height: isMobile ? 28 : 26,
+              borderRadius: "50%",
+              background: isMuted
+                ? "rgba(212,184,150,0.12)"
+                : "rgba(212,184,150,0.24)",
+              border: "1px solid rgba(212,184,150,0.34)",
+              color: isMuted ? "rgba(246,229,203,0.72)" : "var(--brand-gold)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              cursor: "pointer",
+              flexShrink: 0,
+            }}
+          >
+            {isMuted ? (
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M11 5L6 9H2v6h4l5 4V5z" />
+                <line x1="23" y1="9" x2="17" y2="15" />
+                <line x1="17" y1="9" x2="23" y2="15" />
+              </svg>
+            ) : (
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M11 5L6 9H2v6h4l5 4V5z" />
+                <path d="M15.54 8.46a5 5 0 010 7.07" />
+                <path d="M19.07 4.93a10 10 0 010 14.14" />
+              </svg>
+            )}
+          </button>
+        </div>
 
         <button
           type="button"
@@ -704,8 +936,12 @@ export default function ReelVideoModal({
     </>
   );
 
-  // Minimal Pure Video Mode (used by Packages "Vertical Reels" preview click)
+  // Minimal Pure Video Mode (used by Packages preview & Hero thumbnail click)
   if (minimalOnly) {
+    const shortCaption = String(reel.title || "")
+      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "")
+      .trim();
+
     return createPortal(
       <div
         onClick={onClose}
@@ -721,40 +957,79 @@ export default function ReelVideoModal({
           justifyContent: "center",
           padding: 16,
           touchAction: "none",
+          animation: "spBackdropFade 0.28s ease both",
         }}
         role="dialog"
         aria-modal="true"
         aria-label={`Playing reel: ${reel.title}`}
       >
-        <div onClick={(e) => e.stopPropagation()} style={{ position: "relative" }}>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close reel"
-            style={{
-              position: "absolute",
-              top: 10,
-              right: 10,
-              zIndex: 20,
-              width: 32,
-              height: 32,
-              borderRadius: "50%",
-              background: "rgba(15,3,5,0.72)",
-              border: "1px solid rgba(212,184,150,0.45)",
-              color: "var(--brand-cream)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              cursor: "pointer",
-            }}
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.3}>
-              <path d="M18 6L6 18M6 6l12 12" />
-            </svg>
-          </button>
-          <div ref={playerBoxRef} className="sp-video-shell" style={videoBoxStyle}>{renderVideoInner()}</div>
+        <div
+          ref={minimalCardRef}
+          onClick={(e) => e.stopPropagation()}
+          style={{
+            position: "relative",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: showCaption ? 12 : 0,
+            maxWidth: "min(92vw, 420px)",
+            willChange: "transform, opacity",
+          }}
+        >
+          <div style={{ position: "relative" }}>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close reel"
+              style={{
+                position: "absolute",
+                top: 10,
+                right: 10,
+                zIndex: 20,
+                width: 32,
+                height: 32,
+                borderRadius: "50%",
+                background: "rgba(15,3,5,0.72)",
+                border: "1px solid rgba(212,184,150,0.45)",
+                color: "var(--brand-cream)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                cursor: "pointer",
+              }}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.3}>
+                <path d="M18 6L6 18M6 6l12 12" />
+              </svg>
+            </button>
+            <div
+              ref={playerBoxRef}
+              className="sp-video-shell"
+              style={videoBoxStyle}
+            >
+              {renderVideoInner()}
+            </div>
+          </div>
+          {showCaption && shortCaption && (
+            <p
+              style={{
+                margin: 0,
+                maxWidth: 340,
+                textAlign: "center",
+                fontFamily: "var(--font-body), Arial, sans-serif",
+                fontSize: 13.5,
+                fontWeight: 500,
+                letterSpacing: "0.04em",
+                lineHeight: 1.4,
+                color: "rgba(244, 232, 212, 0.94)",
+                padding: "0 8px",
+              }}
+            >
+              {shortCaption}
+            </p>
+          )}
         </div>
-        <style dangerouslySetInnerHTML={{ __html: `@keyframes spModalSpin { to { transform: rotate(360deg); } } .sp-video-shell:fullscreen, .sp-video-shell:-webkit-full-screen { width: 100vw !important; height: 100vh !important; max-width: 100vw !important; max-height: 100vh !important; border-radius: 0 !important; border: none !important; background: #000 !important; } .sp-video-shell:fullscreen video, .sp-video-shell:-webkit-full-screen video { object-fit: contain !important; width: 100% !important; height: 100% !important; }` }} />
+        <style dangerouslySetInnerHTML={{ __html: `@keyframes spBackdropFade { from { opacity: 0; } to { opacity: 1; } } @keyframes spModalSpin { to { transform: rotate(360deg); } } .sp-video-shell:fullscreen, .sp-video-shell:-webkit-full-screen { width: 100vw !important; height: 100vh !important; max-width: 100vw !important; max-height: 100vh !important; border-radius: 0 !important; border: none !important; background: #000 !important; } .sp-video-shell:fullscreen video, .sp-video-shell:-webkit-full-screen video { object-fit: contain !important; width: 100% !important; height: 100% !important; }` }} />
       </div>,
       document.body
     );
@@ -1465,7 +1740,8 @@ export default function ReelVideoModal({
         </div>
       </div>
 
-      <style dangerouslySetInnerHTML={{ __html: `
+      <style dangerouslySetInnerHTML={{
+        __html: `
         @keyframes spModalSpin {
           to { transform: rotate(360deg); }
         }

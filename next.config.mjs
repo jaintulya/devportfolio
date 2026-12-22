@@ -1,7 +1,8 @@
 /** @type {import('next').NextConfig} */
+const isDev = process.env.NODE_ENV === 'development';
 const cspDirectives = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://vercel.live",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''} https://vercel.live`,
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://vercel.live",
   "font-src 'self' https://fonts.gstatic.com https://assets.vercel.com data:",
   "img-src 'self' https://images.unsplash.com https://res.cloudinary.com https://maps.gstatic.com https://maps.googleapis.com https://vercel.live https://vercel.com data: blob:",

@@ -527,6 +527,25 @@ const rotatingArchiveByCategory = {
   ],
   "varmala": [
     {
+      "id": "Dg7byvIzhPA",
+      "sc": "Dg7byvIzhPA",
+      "category": "varmala",
+      "title": "Dhruva & Dharmik Forever",
+      "couple": "Dhruva & Dharmik",
+      "location": "India",
+      "description": "You & me forever — crimson bridal grace & a timeless varmala story",
+      "viewsNum": 41900,
+      "views": "41.9K",
+      "isFixed": false,
+      "vercelHero": false,
+      "brandLogo": "SP",
+      "isCkp": false,
+      "aspect": "9:16",
+      "poster": "/thumbnails/Dg7byvIzhPA.webp",
+      "videoUrl": "https://res.cloudinary.com/dvlbmmboc/video/upload/v1797974188/shaadipitara/reels/Dg7byvIzhPA.mp4",
+      "embedUrl": "https://www.instagram.com/reel/Dg7byvIzhPA/"
+    },
+    {
       "id": "Dg6_x06z6Il",
       "sc": "Dg6_x06z6Il",
       "category": "varmala",
@@ -739,6 +758,25 @@ const rotatingArchiveByCategory = {
     }
   ],
   "sangeet": [
+    {
+      "id": "DhC4tzrIqOP",
+      "sc": "DhC4tzrIqOP",
+      "category": "sangeet",
+      "title": "Anishi & Jugal Sangeet",
+      "couple": "Anishi & Jugal",
+      "location": "India",
+      "description": "What a crazy sangeet night looks like — nonstop energy, music & celebration ✨",
+      "viewsNum": 4099,
+      "views": "4,099",
+      "isFixed": false,
+      "vercelHero": false,
+      "brandLogo": "SP",
+      "isCkp": false,
+      "aspect": "9:16",
+      "poster": "/thumbnails/DhC4tzrIqOP.webp",
+      "videoUrl": "https://res.cloudinary.com/dvlbmmboc/video/upload/v1797973727/shaadipitara/reels/DhC4tzrIqOP.mp4",
+      "embedUrl": "https://www.instagram.com/reel/DhC4tzrIqOP/"
+    },
     {
       "id": "Dg2jgIEzxZv",
       "sc": "Dg2jgIEzxZv",
@@ -1415,6 +1453,25 @@ const rotatingArchiveByCategory = {
   ],
   "moment": [
     {
+      "id": "DhAPhS4M0QC",
+      "sc": "DhAPhS4M0QC",
+      "category": "moment",
+      "title": "Anuj & Preet Sparklers",
+      "couple": "Anuj & Preet",
+      "location": "India",
+      "description": "Their forever, celebrated in style with vintage sparkler night vibes",
+      "viewsNum": 4841,
+      "views": "4,841",
+      "isFixed": false,
+      "vercelHero": false,
+      "brandLogo": "SP",
+      "isCkp": false,
+      "aspect": "4:5",
+      "poster": "/thumbnails/DhAPhS4M0QC.webp",
+      "videoUrl": "https://res.cloudinary.com/dvlbmmboc/video/upload/v1797974195/shaadipitara/reels/DhAPhS4M0QC.mp4",
+      "embedUrl": "https://www.instagram.com/reel/DhAPhS4M0QC/"
+    },
+    {
       "id": "Dg65li2MijV",
       "sc": "Dg65li2MijV",
       "category": "moment",
@@ -1938,6 +1995,12 @@ export function getPackagePreviewReel(
   );
   const list = candidates.length > 0 ? candidates : fallback;
   return enrichReel(list[cycleNum % list.length]);
+}
+
+export function getReelById(id) {
+  if (!id) return null;
+  const found = allArchiveReels.find((r) => r.id === id || r.sc === id);
+  return found ? enrichReel(found) : null;
 }
 
 export const reelData = getActiveWorksReels(0);
