@@ -15,7 +15,7 @@ export const reelCategories = [
   },
   {
     "id": "varmala",
-    "label": "Varmala"
+    "label": "Varmala & Wedding"
   },
   {
     "id": "emotional",
@@ -53,14 +53,14 @@ const CATEGORY_LABEL_MAP = Object.fromEntries(
 
 const ROTATING_QUOTA = {
   "editorial": 6,
-  "varmala": 4,
+  "varmala": 7,
   "emotional": 3,
   "sangeet": 6,
   "haldi-mehendi": 2,
-  "joy-fun": 10,
+  "joy-fun": 9,
   "decor": 1,
   "transition": 3,
-  "moment": 12
+  "moment": 10
 };
 
 const fixedViralReels = [
@@ -639,6 +639,63 @@ const rotatingArchiveByCategory = {
       "poster": "/thumbnails/DXLvoDNjDFR.webp",
       "videoUrl": "https://res.cloudinary.com/dvlbmmboc/video/upload/v1797094164/shaadipitara/reels/DXLvoDNjDFR.mp4",
       "embedUrl": "https://www.instagram.com/reel/DXLvoDNjDFR/"
+    },
+    {
+      "id": "DgxfKFtCNnY",
+      "sc": "DgxfKFtCNnY",
+      "category": "varmala",
+      "title": "Eshika & Mudit Wedding",
+      "couple": "Eshika & Mudit",
+      "location": "India",
+      "description": "Timeless maroon bridal elegance & golden-hour palace wedding frames",
+      "viewsNum": 7419,
+      "views": "7,419",
+      "isFixed": false,
+      "vercelHero": false,
+      "brandLogo": "SP",
+      "isCkp": false,
+      "aspect": "9:16",
+      "poster": "/thumbnails/DgxfKFtCNnY.webp",
+      "videoUrl": "https://res.cloudinary.com/dvlbmmboc/video/upload/v1797094191/shaadipitara/reels/DgxfKFtCNnY.mp4",
+      "embedUrl": "https://www.instagram.com/reel/DgxfKFtCNnY/"
+    },
+    {
+      "id": "Dg65li2MijV",
+      "sc": "Dg65li2MijV",
+      "category": "varmala",
+      "title": "The Beauty of Anand Karaj",
+      "couple": "The Beauty of Anand Karaj",
+      "location": "India",
+      "description": "Sacred laavan footsteps & heartfelt family blessings during a dreamy Anand Karaj ceremony 🤍🙏🏻",
+      "viewsNum": 5183,
+      "views": "5,183",
+      "isFixed": false,
+      "vercelHero": false,
+      "brandLogo": "SP",
+      "isCkp": false,
+      "aspect": "9:16",
+      "poster": "/thumbnails/Dg65li2MijV.webp",
+      "videoUrl": "https://res.cloudinary.com/dvlbmmboc/video/upload/v1797246645/shaadipitara/reels/Dg65li2MijV.mp4",
+      "embedUrl": "https://www.instagram.com/reel/Dg65li2MijV/"
+    },
+    {
+      "id": "DgemRIzTA_T",
+      "sc": "DgemRIzTA_T",
+      "category": "varmala",
+      "title": "Baraat & Vows in Gold",
+      "couple": "Baraat & Vows in Gold",
+      "location": "India",
+      "description": "Grand baraat cheers, sacred garlands & joyful mandap moments in warm gold ✨🤍",
+      "viewsNum": 13900,
+      "views": "13.9K",
+      "isFixed": false,
+      "vercelHero": true,
+      "brandLogo": "SP",
+      "isCkp": false,
+      "aspect": "9:16",
+      "poster": "/thumbnails/DgemRIzTA_T.webp",
+      "videoUrl": "/reels/DgemRIzTA_T.mp4",
+      "embedUrl": "https://www.instagram.com/reel/DgemRIzTA_T/"
     }
   ],
   "emotional": [
@@ -1219,25 +1276,6 @@ const rotatingArchiveByCategory = {
       "embedUrl": "https://www.instagram.com/reel/DgcUY6BzxWw/"
     },
     {
-      "id": "DgxfKFtCNnY",
-      "sc": "DgxfKFtCNnY",
-      "category": "joy-fun",
-      "title": "Golden Afternoon Joy",
-      "couple": "Golden Afternoon Joy",
-      "location": "India",
-      "description": "Laughing in sync & soaking up every sunny celebration beat 😄✨",
-      "viewsNum": 7419,
-      "views": "7,419",
-      "isFixed": false,
-      "vercelHero": false,
-      "brandLogo": "SP",
-      "isCkp": false,
-      "aspect": "9:16",
-      "poster": "/thumbnails/DgxfKFtCNnY.webp",
-      "videoUrl": "https://res.cloudinary.com/dvlbmmboc/video/upload/v1797094191/shaadipitara/reels/DgxfKFtCNnY.mp4",
-      "embedUrl": "https://www.instagram.com/reel/DgxfKFtCNnY/"
-    },
-    {
       "id": "DdlvKZgT0lo",
       "sc": "DdlvKZgT0lo",
       "category": "joy-fun",
@@ -1451,44 +1489,6 @@ const rotatingArchiveByCategory = {
       "poster": "/thumbnails/DhAPhS4M0QC.webp",
       "videoUrl": "https://res.cloudinary.com/dvlbmmboc/video/upload/v1797974195/shaadipitara/reels/DhAPhS4M0QC.mp4",
       "embedUrl": "https://www.instagram.com/reel/DhAPhS4M0QC/"
-    },
-    {
-      "id": "Dg65li2MijV",
-      "sc": "Dg65li2MijV",
-      "category": "moment",
-      "title": "The Beauty of Anand Karaj",
-      "couple": "The Beauty of Anand Karaj",
-      "location": "India",
-      "description": "Sacred laavan footsteps & heartfelt family blessings during a dreamy Anand Karaj ceremony 🤍🙏🏻",
-      "viewsNum": 5183,
-      "views": "5,183",
-      "isFixed": false,
-      "vercelHero": false,
-      "brandLogo": "SP",
-      "isCkp": false,
-      "aspect": "9:16",
-      "poster": "/thumbnails/Dg65li2MijV.webp",
-      "videoUrl": "https://res.cloudinary.com/dvlbmmboc/video/upload/v1797246645/shaadipitara/reels/Dg65li2MijV.mp4",
-      "embedUrl": "https://www.instagram.com/reel/Dg65li2MijV/"
-    },
-    {
-      "id": "DgemRIzTA_T",
-      "sc": "DgemRIzTA_T",
-      "category": "moment",
-      "title": "Baraat & Vows in Gold",
-      "couple": "Baraat & Vows in Gold",
-      "location": "India",
-      "description": "Grand baraat cheers, sacred garlands & joyful mandap moments in warm gold ✨🤍",
-      "viewsNum": 13900,
-      "views": "13.9K",
-      "isFixed": false,
-      "vercelHero": true,
-      "brandLogo": "SP",
-      "isCkp": false,
-      "aspect": "9:16",
-      "poster": "/thumbnails/DgemRIzTA_T.webp",
-      "videoUrl": "/reels/DgemRIzTA_T.mp4",
-      "embedUrl": "https://www.instagram.com/reel/DgemRIzTA_T/"
     },
     {
       "id": "Dc8oiUWzPDF",
