@@ -2,7 +2,6 @@
 
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import {
-  HERO_80_SLOTS,
   HERO_COL_CAPS,
   HERO_MED_CAPS,
   HERO_SLOW_CAPS,
@@ -18,18 +17,14 @@ const HeroReelCard = memo(function HeroReelCard({
   colIdx,
   dupIdx,
   cardIdx,
-  isVideoCandidate,
+  isReverseCol,
   isMobile,
   active,
   ready,
   videosEnabled,
   tabHidden,
   reducedMotion,
-  observeCard,
-  requestVideoSlot,
-  releaseVideoSlot,
-  registerWaiter,
-  unregisterWaiter,
+  registerCard,
   registerScrollCtrl,
 }) {
   const cardRef = useRef(null);
@@ -37,12 +32,9 @@ const HeroReelCard = memo(function HeroReelCard({
   const lastWakeAtRef = useRef(0);
   const wasActiveRef = useRef(false);
   const scrollPausedRef = useRef(false);
-  const [inView, setInView] = useState(false);
   const [hasSlot, setHasSlot] = useState(false);
   const [streamReady, setStreamReady] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [inactiveReleased, setInactiveReleased] = useState(false);
-  const [retryToken, setRetryToken] = useState(0);
 
   // Record wake timestamp in this card BEFORE downstream slot effects read it
   useEffect(() => {
@@ -55,7 +47,6 @@ const HeroReelCard = memo(function HeroReelCard({
 
   // Direct DOM scroll-pause controller (zero React re-renders during page scrolling)
   useEffect(() => {
-    if (!isVideoCandidate) return;
     return registerScrollCtrl((isScrolling) => {
       scrollPausedRef.current = isScrolling;
       const vid = videoRef.current;
@@ -69,100 +60,52 @@ const HeroReelCard = memo(function HeroReelCard({
         if (p && typeof p.catch === "function") p.catch(() => {});
       }
     });
-  }, [isVideoCandidate, active, tabHidden, videosEnabled, registerScrollCtrl]);
+  }, [active, tabHidden, videosEnabled, registerScrollCtrl]);
 
-  // Shared single IntersectionObserver gate (eliminates 100+ per-card observer instances)
+  // Register card with single shared IntersectionObserver + zone-priority scheduler
   useEffect(() => {
-    if (!isVideoCandidate || reducedMotion) return;
+    if (reducedMotion) return;
     const node = cardRef.current;
     if (!node) return;
-    return observeCard(node, (isIntersecting) => {
-      setInView(isIntersecting);
+    return registerCard({
+      node,
+      slotId,
+      colIdx,
+      isReverseCol,
+      onGrant: (granted) => {
+        setHasSlot(granted);
+        if (!granted) {
+          setStreamReady(false);
+          setIsPlaying(false);
+        }
+      },
     });
-  }, [isVideoCandidate, reducedMotion, observeCard]);
+  }, [reducedMotion, registerCard, slotId, colIdx, isReverseCol]);
 
-  // Pause instantaneously when Hero leaves view; stagger teardown after Works settles
+  // Pause instantaneously when Hero leaves view
   useEffect(() => {
-    if (active && !tabHidden) {
-      setInactiveReleased(false);
-      return;
-    }
+    if (active && !tabHidden) return;
     const vid = videoRef.current;
     if (vid && !vid.paused) {
       try { vid.pause(); } catch {}
     }
-    const releaseDelay = 480 + colIdx * 65 + (cardIdx % 5) * 45;
-    const timer = setTimeout(() => setInactiveReleased(true), releaseDelay);
-    return () => clearTimeout(timer);
-  }, [active, tabHidden, colIdx, cardIdx]);
+  }, [active, tabHidden]);
 
+  // Brief stagger only during initial curtain wake-up; 0ms handoff mid-scroll so entering reels start right away
   useEffect(() => {
-    const wantsPlay =
-      (isVideoCandidate || hasSlot) &&
-      inView &&
-      ready &&
-      videosEnabled &&
-      !reducedMotion &&
-      !inactiveReleased &&
-      ((active && !tabHidden) || hasSlot);
-    if (!wantsPlay) {
-      unregisterWaiter(slotId);
-      setHasSlot(false);
-      setStreamReady(false);
-      setIsPlaying(false);
-      releaseVideoSlot(slotId);
-      return;
-    }
-
-    const granted = requestVideoSlot(slotId);
-    setHasSlot(granted);
-    if (!granted) {
-      setStreamReady(false);
-      setIsPlaying(false);
-      registerWaiter(slotId, () => setRetryToken((t) => (t + 1) % 10000));
-    } else {
-      unregisterWaiter(slotId);
-    }
-  }, [
-    isVideoCandidate,
-    inView,
-    active,
-    ready,
-    videosEnabled,
-    tabHidden,
-    reducedMotion,
-    inactiveReleased,
-    hasSlot,
-    slotId,
-    retryToken,
-    requestVideoSlot,
-    releaseVideoSlot,
-    registerWaiter,
-    unregisterWaiter,
-  ]);
-
-  useEffect(() => {
-    return () => {
-      unregisterWaiter(slotId);
-      releaseVideoSlot(slotId);
-    };
-  }, [slotId, unregisterWaiter, releaseVideoSlot]);
-
-  // Smooth staggered decoder wake-up right after curtain clears so initial wave never spikes GPU
-  useEffect(() => {
-    if (!hasSlot) {
+    if (!hasSlot || !active || !ready || !videosEnabled || tabHidden || reducedMotion) {
       setStreamReady(false);
       return;
     }
     const elapsedSinceWake = lastWakeAtRef.current ? Date.now() - lastWakeAtRef.current : 2000;
-    if (elapsedSinceWake >= 1600) {
+    if (elapsedSinceWake >= 1400) {
       setStreamReady(true);
       return;
     }
-    const staggerMs = 45 + Math.min(480, colIdx * 55 + (cardIdx % 4) * 35);
+    const staggerMs = 30 + Math.min(280, colIdx * 38 + (cardIdx % 3) * 20);
     const timer = setTimeout(() => setStreamReady(true), staggerMs);
     return () => clearTimeout(timer);
-  }, [hasSlot, colIdx, cardIdx]);
+  }, [hasSlot, active, ready, videosEnabled, tabHidden, reducedMotion, colIdx, cardIdx]);
 
   // Fast 0ms play/pause toggle without synchronous pipeline destruction
   useEffect(() => {
@@ -178,7 +121,7 @@ const HeroReelCard = memo(function HeroReelCard({
     }
   }, [hasSlot, streamReady, active, tabHidden, videosEnabled]);
 
-  // Deferred pipeline teardown when slot unmounts or scrolls out of view
+  // Deferred pipeline teardown when slot unmounts or hands off
   useEffect(() => {
     if (!hasSlot || !streamReady) return;
     const vid = videoRef.current;
@@ -194,7 +137,8 @@ const HeroReelCard = memo(function HeroReelCard({
     };
   }, [hasSlot, streamReady]);
 
-  const isInitialPriority = dupIdx === 0 && cardIdx < (isMobile ? 4 : 3);
+  // Reverse columns start at translate3d(0, -50%, 0), so dupIdx === 1 holds Screen-1 visible cards
+  const isInitialPriority = (isReverseCol ? dupIdx === 1 : dupIdx === 0) && cardIdx < (isMobile ? 5 : 4);
 
   return (
     <div
@@ -210,7 +154,7 @@ const HeroReelCard = memo(function HeroReelCard({
         alt=""
         loading={isInitialPriority ? "eager" : "lazy"}
         decoding="async"
-        fetchPriority={isInitialPriority ? "auto" : "low"}
+        fetchPriority={isInitialPriority ? "high" : "auto"}
         className="sp-hero-reel-img"
       />
       {hasSlot && streamReady && (
@@ -240,14 +184,13 @@ const HeroReelCard = memo(function HeroReelCard({
 export default function HeroSection({ active = true }) {
   const heroRef = useRef(null);
   const stageRef = useRef(null);
-  const activeVideoSlotsRef = useRef(new Set());
-  const slotNotifyTimerRef = useRef(null);
-  const waitersRef = useRef(new Map());
+  const cardsRegistryRef = useRef(new Map());
+  const nodeToSlotRef = useRef(new Map());
   const scrollCtrlSubsRef = useRef(new Set());
   const scrollResumeTimerRef = useRef(null);
+  const reconcileRafRef = useRef(0);
   const isPageScrollingRef = useRef(false);
   const sharedObserverRef = useRef(null);
-  const sharedObserverMapRef = useRef(new Map());
 
   const [wallMounted, setWallMounted] = useState(false);
   const [ready, setReady] = useState(false);
@@ -258,7 +201,6 @@ export default function HeroSection({ active = true }) {
   const [qualityTier, setQualityTier] = useState("high");
   const [slowNet, setSlowNet] = useState(false);
   const [wallSeed, setWallSeed] = useState(0);
-  const [maskStep, setMaskStep] = useState(0);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -267,7 +209,6 @@ export default function HeroSection({ active = true }) {
     // (eliminates SSR wrong-seed 56-image preload stampede on cold-cache devices)
     const visitCfg = getVisitHeroConfig();
     setWallSeed(visitCfg.wallSeed);
-    setMaskStep(visitCfg.maskStep);
     setQualityTier(getQualityTier());
 
     const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
@@ -407,88 +348,157 @@ export default function HeroSection({ active = true }) {
     };
   }, [reducedMotion]);
 
-  // Single shared IntersectionObserver for all Hero reel cards
+  // Hardware-safe live video budget scaled by device quality tier + viewport + network
   const isMobile = viewportMode === "mobile";
+  const isLowBudget = slowNet || qualityTier === "low" || qualityTier === "off";
+  const isMedBudget = !isLowBudget && qualityTier === "medium";
+  const capTable = isLowBudget ? HERO_SLOW_CAPS : isMedBudget ? HERO_MED_CAPS : HERO_COL_CAPS;
+  const colCaps = capTable[viewportMode] || capTable.desktop;
+
+  const stateRef = useRef({ active, ready, videosEnabled, tabHidden, reducedMotion, colCaps });
+  stateRef.current = { active, ready, videosEnabled, tabHidden, reducedMotion, colCaps };
+
+  // Zone-priority per-column scheduler: incoming reels start playing BEFORE crossing the middle
+  const reconcileSlotsRef = useRef(() => {});
+  reconcileSlotsRef.current = () => {
+    const { active: isAct, ready: isRdy, videosEnabled: isVid, tabHidden: isHid, reducedMotion: isRed, colCaps: caps } = stateRef.current;
+    const registry = cardsRegistryRef.current;
+
+    if (!isAct || !isRdy || !isVid || isHid || isRed) {
+      registry.forEach((info) => {
+        if (info.granted) {
+          info.granted = false;
+          info.onGrant(false);
+        }
+      });
+      return;
+    }
+
+    if (isPageScrollingRef.current) return;
+
+    const vh = heroRef.current?.clientHeight || window.innerHeight || 800;
+    const now = Date.now();
+    const minPlayMs = 2500;
+    const byCol = new Map();
+
+    registry.forEach((info) => {
+      if (!info.inView || !info.node) return;
+      const rect = info.node.getBoundingClientRect();
+      if (rect.height <= 0) return;
+      const visTop = Math.max(rect.top, 0);
+      const visBottom = Math.min(rect.bottom, vh);
+      const visFrac = Math.max(0, visBottom - visTop) / rect.height;
+      if (visFrac < 0.18) return;
+
+      const centerNorm = ((rect.top + rect.bottom) * 0.5) / vh;
+      const heldLongEnough = !info.granted || now - (info.grantedAt || 0) >= minPlayMs;
+      let score;
+      if (!info.isReverseCol) {
+        // Scrolling bottom -> top: prefer freshly entered lower-middle cards (ideal ~0.64)
+        score = Math.abs(centerNorm - 0.64) + (centerNorm < 0.34 ? 1.0 : 0);
+        if (info.granted && (!heldLongEnough || centerNorm >= 0.30)) score -= heldLongEnough ? 0.15 : 2.0;
+      } else {
+        // Scrolling top -> bottom: prefer freshly entered upper-middle cards (ideal ~0.36)
+        score = Math.abs(centerNorm - 0.36) + (centerNorm > 0.66 ? 1.0 : 0);
+        if (info.granted && (!heldLongEnough || centerNorm <= 0.70)) score -= heldLongEnough ? 0.15 : 2.0;
+      }
+
+      let bucket = byCol.get(info.colIdx);
+      if (!bucket) {
+        bucket = [];
+        byCol.set(info.colIdx, bucket);
+      }
+      bucket.push({ info, score });
+    });
+
+    const winners = new Set();
+    byCol.forEach((candidates, colIdx) => {
+      const cap = caps[colIdx] ?? 0;
+      if (cap <= 0) return;
+      candidates.sort((a, b) => a.score - b.score);
+      for (let i = 0; i < Math.min(cap, candidates.length); i++) {
+        winners.add(candidates[i].info.slotId);
+      }
+    });
+
+    registry.forEach((info) => {
+      const shouldGrant = winners.has(info.slotId);
+      if (info.granted !== shouldGrant) {
+        info.granted = shouldGrant;
+        info.grantedAt = shouldGrant ? now : 0;
+        info.onGrant(shouldGrant);
+      }
+    });
+  };
+
+  const scheduleReconcile = useMemo(
+    () => () => {
+      if (reconcileRafRef.current) return;
+      reconcileRafRef.current = requestAnimationFrame(() => {
+        reconcileRafRef.current = 0;
+        reconcileSlotsRef.current();
+      });
+    },
+    []
+  );
+
+  // Single shared IntersectionObserver for all Hero reel cards
   useEffect(() => {
     if (typeof window === "undefined" || typeof IntersectionObserver === "undefined" || reducedMotion) {
       return;
     }
-    const map = sharedObserverMapRef.current;
     const observer = new IntersectionObserver(
       (entries) => {
         for (let i = 0; i < entries.length; i++) {
           const entry = entries[i];
-          const cb = map.get(entry.target);
-          if (cb) cb(entry.isIntersecting);
+          const slotId = nodeToSlotRef.current.get(entry.target);
+          if (!slotId) continue;
+          const info = cardsRegistryRef.current.get(slotId);
+          if (info) {
+            info.inView = entry.isIntersecting;
+          }
         }
+        scheduleReconcile();
       },
-      { rootMargin: isMobile ? "-6% 0px -6% 0px" : "-10% 0px -10% 0px", threshold: 0.18 }
+      { rootMargin: "0px 0px 0px 0px", threshold: [0, 0.18, 0.45, 0.75] }
     );
     sharedObserverRef.current = observer;
-    map.forEach((_, node) => observer.observe(node));
+    nodeToSlotRef.current.forEach((_, node) => observer.observe(node));
     return () => {
       observer.disconnect();
       if (sharedObserverRef.current === observer) {
         sharedObserverRef.current = null;
       }
     };
-  }, [isMobile, reducedMotion]);
+  }, [reducedMotion, scheduleReconcile]);
 
-  const observeCard = useMemo(
-    () => (node, cb) => {
-      const map = sharedObserverMapRef.current;
-      map.set(node, cb);
-      sharedObserverRef.current?.observe(node);
+  // Re-evaluate immediately on activation/viewport change and periodically as cards glide across the middle
+  useEffect(() => {
+    reconcileSlotsRef.current();
+    if (!active || !ready || !videosEnabled || tabHidden || reducedMotion) return;
+    const interval = setInterval(() => reconcileSlotsRef.current(), 850);
+    return () => clearInterval(interval);
+  }, [active, ready, videosEnabled, tabHidden, reducedMotion, colCaps]);
+
+  useEffect(() => {
+    return () => {
+      if (reconcileRafRef.current) cancelAnimationFrame(reconcileRafRef.current);
+    };
+  }, []);
+
+  const registerCard = useMemo(
+    () => (entry) => {
+      const registry = cardsRegistryRef.current;
+      const nodeMap = nodeToSlotRef.current;
+      const info = { ...entry, inView: false, granted: false };
+      registry.set(entry.slotId, info);
+      nodeMap.set(entry.node, entry.slotId);
+      sharedObserverRef.current?.observe(entry.node);
       return () => {
-        map.delete(node);
-        sharedObserverRef.current?.unobserve(node);
+        sharedObserverRef.current?.unobserve(entry.node);
+        nodeMap.delete(entry.node);
+        registry.delete(entry.slotId);
       };
-    },
-    []
-  );
-
-  // Hardware-safe live video budget scaled by device quality tier + viewport + network
-  const isLowBudget = slowNet || qualityTier === "low" || qualityTier === "off";
-  const isMedBudget = !isLowBudget && qualityTier === "medium";
-  const capTable = isLowBudget ? HERO_SLOW_CAPS : isMedBudget ? HERO_MED_CAPS : HERO_COL_CAPS;
-  const colCaps = capTable[viewportMode] || capTable.desktop;
-  const maxConcurrentVideos = colCaps.reduce((sum, n) => sum + n, 0);
-
-  const requestVideoSlot = useMemo(
-    () => (id) => {
-      const set = activeVideoSlotsRef.current;
-      const colStr = id.split("-")[0];
-      const colPrefix = `${colStr}-`;
-      const colNum = Number(colStr);
-      const perColCap = colCaps[colNum] ?? 1;
-      let colActive = 0;
-      for (const existingId of set) {
-        if (existingId.startsWith(colPrefix)) colActive++;
-      }
-      if (set.has(id)) {
-        if (set.size > maxConcurrentVideos || colActive > perColCap) {
-          set.delete(id);
-          return false;
-        }
-        return true;
-      }
-      if (set.size >= maxConcurrentVideos || colActive >= perColCap) return false;
-      set.add(id);
-      return true;
-    },
-    [maxConcurrentVideos, colCaps]
-  );
-
-  const registerWaiter = useMemo(
-    () => (id, fn) => {
-      waitersRef.current.set(id, fn);
-    },
-    []
-  );
-
-  const unregisterWaiter = useMemo(
-    () => (id) => {
-      waitersRef.current.delete(id);
     },
     []
   );
@@ -501,25 +511,6 @@ export default function HeroSection({ active = true }) {
     },
     []
   );
-
-  const releaseVideoSlot = useMemo(
-    () => (id) => {
-      if (activeVideoSlotsRef.current.delete(id)) {
-        if (!slotNotifyTimerRef.current && waitersRef.current.size > 0) {
-          slotNotifyTimerRef.current = setTimeout(() => {
-            slotNotifyTimerRef.current = null;
-            waitersRef.current.forEach((cb) => cb());
-          }, 80);
-        }
-      }
-    },
-    []
-  );
-
-  useEffect(() => () => clearTimeout(slotNotifyTimerRef.current), []);
-
-  // Rotate which 80% subset plays every 8.5s (+1 phase step gently trades 2 cards/col cleanly)
-  // Keep per-visit maskStep fixed so playing reels never pause mid-scroll in central columns
 
   const columnCount = viewportMode === "mobile" ? 6 : viewportMode === "tablet" ? 6 : 7;
 
@@ -554,7 +545,7 @@ export default function HeroSection({ active = true }) {
                   <div key={dupIdx} className="sp-hero-set">
                     {cards.map(({ reel, cardIdx }) => {
                       const slotId = `${cIdx}-${dupIdx}-${cardIdx}`;
-                      const isVideoCandidate = HERO_80_SLOTS.has((cardIdx + cIdx * 2 + maskStep) % 10);
+                      const isReverseCol = direction === "reverse";
                       return (
                         <HeroReelCard
                           key={slotId}
@@ -563,18 +554,14 @@ export default function HeroSection({ active = true }) {
                           colIdx={cIdx}
                           dupIdx={dupIdx}
                           cardIdx={cardIdx}
-                          isVideoCandidate={isVideoCandidate}
+                          isReverseCol={isReverseCol}
                           isMobile={isMobile}
                           active={active}
                           ready={ready}
                           videosEnabled={videosEnabled}
                           tabHidden={tabHidden}
                           reducedMotion={reducedMotion}
-                          observeCard={observeCard}
-                          requestVideoSlot={requestVideoSlot}
-                          releaseVideoSlot={releaseVideoSlot}
-                          registerWaiter={registerWaiter}
-                          unregisterWaiter={unregisterWaiter}
+                          registerCard={registerCard}
                           registerScrollCtrl={registerScrollCtrl}
                         />
                       );

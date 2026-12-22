@@ -36,6 +36,8 @@ export default function ReelVideoModal({
   const [isMuted, setIsMuted] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isBuffering, setIsBuffering] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [retryKey, setRetryKey] = useState(0);
   const [needsSoundTap, setNeedsSoundTap] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [durationSec, setDurationSec] = useState(0);
@@ -53,6 +55,7 @@ export default function ReelVideoModal({
 
     let cancelled = false;
     setIsBuffering(true);
+    setLoadError(false);
     setCurrentTime(0);
     setDurationSec(0);
     setNeedsSoundTap(false);
@@ -94,7 +97,24 @@ export default function ReelVideoModal({
         } catch { }
       }
     };
-  }, [isOpen, reel?.id]);
+  }, [isOpen, reel?.id, retryKey]);
+
+  // Never trap visitors on an infinite buffering spinner on slow or dropped mobile networks
+  useEffect(() => {
+    if (!isOpen || !reel || !isBuffering || loadError) return;
+    const stallTimer = setTimeout(() => {
+      setLoadError(true);
+      setIsBuffering(false);
+    }, 10000);
+    return () => clearTimeout(stallTimer);
+  }, [isOpen, reel?.id, isBuffering, loadError]);
+
+  const handleRetryVideo = useCallback((e) => {
+    if (e) e.stopPropagation();
+    setLoadError(false);
+    setIsBuffering(true);
+    setRetryKey((k) => k + 1);
+  }, []);
 
   const togglePlay = useCallback(() => {
     const vid = videoRef.current;
@@ -332,7 +352,7 @@ export default function ReelVideoModal({
     <>
       <video
         ref={videoRef}
-        key={reel.id}
+        key={`${reel.id}-${retryKey}`}
         src={reel.videoUrl}
         poster={reel.poster}
         playsInline
@@ -344,14 +364,26 @@ export default function ReelVideoModal({
         disablePictureInPicture
         onClick={togglePlay}
         onContextMenu={(e) => e.preventDefault()}
-        onLoadStart={() => setIsBuffering(true)}
-        onCanPlay={() => setIsBuffering(false)}
+        onLoadStart={() => {
+          setIsBuffering(true);
+          setLoadError(false);
+        }}
+        onCanPlay={() => {
+          setIsBuffering(false);
+          setLoadError(false);
+        }}
         onPlaying={() => {
           setIsBuffering(false);
+          setLoadError(false);
           setIsPlaying(true);
         }}
         onPause={() => setIsPlaying(false)}
         onWaiting={() => setIsBuffering(true)}
+        onError={() => {
+          setIsBuffering(false);
+          setIsPlaying(false);
+          setLoadError(true);
+        }}
         onLoadedMetadata={(e) => {
           if (Number.isFinite(e.currentTarget.duration)) {
             setDurationSec(e.currentTarget.duration);
@@ -371,7 +403,7 @@ export default function ReelVideoModal({
         }}
       />
 
-      {isBuffering && (
+      {isBuffering && !loadError && (
         <div
           style={{
             position: "absolute",
@@ -396,7 +428,63 @@ export default function ReelVideoModal({
         </div>
       )}
 
-      {(tapFeedback || (!isPlaying && !isBuffering)) && (
+      {loadError && (
+        <div
+          onClick={(e) => e.stopPropagation()}
+          style={{
+            position: "absolute",
+            inset: 0,
+            zIndex: 6,
+            background: "rgba(18, 4, 6, 0.84)",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 12,
+            padding: 20,
+            textAlign: "center",
+          }}
+        >
+          <p style={{ margin: 0, fontSize: 13, color: "var(--brand-cream)", maxWidth: 220, lineHeight: 1.45 }}>
+            Slow connection — reel couldn&apos;t load in time.
+          </p>
+          <button
+            type="button"
+            onClick={handleRetryVideo}
+            style={{
+              padding: "9px 18px",
+              borderRadius: 999,
+              background: "var(--brand-gold)",
+              color: "#1B0406",
+              border: "none",
+              fontSize: 11,
+              fontWeight: 700,
+              letterSpacing: "0.08em",
+              textTransform: "uppercase",
+              cursor: "pointer",
+            }}
+          >
+            Tap to Retry
+          </button>
+          {reel.embedUrl && (
+            <a
+              href={reel.embedUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                fontSize: 11,
+                color: "var(--brand-cream)",
+                opacity: 0.85,
+                textDecoration: "underline",
+              }}
+            >
+              Watch on Instagram
+            </a>
+          )}
+        </div>
+      )}
+
+      {!loadError && (tapFeedback || (!isPlaying && !isBuffering)) && (
         <button
           type="button"
           onClick={togglePlay}
