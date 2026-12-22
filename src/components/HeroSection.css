@@ -93,7 +93,7 @@
 }
 
 @media (pointer: fine) {
-  .sp-hero-column:hover .sp-hero-track {
+  .sp-pointer-active .sp-hero-column:hover .sp-hero-track {
     animation-play-state: paused;
   }
 }

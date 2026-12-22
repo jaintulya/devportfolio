@@ -64,6 +64,7 @@ export default function HeroSection({ active = true }) {
   const [reducedMotion, setReducedMotion] = useState(false);
   const [viewportMode, setViewportMode] = useState("desktop");
   const [wallSeed, setWallSeed] = useState(0);
+  const [pointerActive, setPointerActive] = useState(false);
   const [selectedState, setSelectedState] = useState(null);
 
   const selectedReel = selectedState?.reel || null;
@@ -186,6 +187,15 @@ export default function HeroSection({ active = true }) {
     };
   }, [active, reducedMotion, selectedReel]);
 
+  // Activate desktop hover-pause only after the user actually moves their mouse
+  useEffect(() => {
+    if (typeof window === "undefined" || pointerActive) return;
+    if (!window.matchMedia?.("(pointer: fine)")?.matches) return;
+    const onFirstMove = () => setPointerActive(true);
+    window.addEventListener("pointermove", onFirstMove, { passive: true, once: true });
+    return () => window.removeEventListener("pointermove", onFirstMove);
+  }, [pointerActive]);
+
   const isMobile = viewportMode === "mobile";
   const columnCount = viewportMode === "mobile" ? 6 : viewportMode === "tablet" ? 7 : 8;
 
@@ -199,7 +209,7 @@ export default function HeroSection({ active = true }) {
       id="hero"
       ref={heroRef}
       aria-label="Hero Introduction"
-      className={`sp-hero ${ready ? "sp-hero-ready" : ""} ${!active || tabHidden || selectedReel ? "sp-hero-paused" : ""}`}
+      className={`sp-hero ${ready ? "sp-hero-ready" : ""} ${pointerActive ? "sp-pointer-active" : ""} ${!active || tabHidden || selectedReel ? "sp-hero-paused" : ""}`}
     >
       {/* ShaadiPitara maroon texture surface */}
       <div className="sp-hero-texture" aria-hidden="true" />
