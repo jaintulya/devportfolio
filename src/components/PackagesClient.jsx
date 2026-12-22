@@ -2345,15 +2345,15 @@ export default function PackagesClient() {
                 </div>
               </div>
 
-              {/* Right Column: Visual Bridal Frame (Clean Arched Presentation) */}
+              {/* Right Column: Visual Couple Frame (Clean Arched Presentation) */}
               <div className="pkg-hero-visual" data-anim>
                 <div className="hero-ref-photo-wrap">
                   <img
                     src="/packages-hero.webp"
-                    alt="Shaadi Pitara maroon bride at royal beige palace arch"
+                    alt="Eshika and Mudit celebrating their wedding varmala — Shaadi Pitara"
                     fetchPriority="high"
                     decoding="async"
-                    style={{ objectPosition: "42% 86%" }}
+                    style={{ objectPosition: "center 52%" }}
                   />
                 </div>
               </div>

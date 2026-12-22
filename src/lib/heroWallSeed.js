@@ -27,6 +27,7 @@ export const HERO_WALL_REELS = [
   { code: "DdgURc9z5DC", title: "Crimson Obsession", tone1: "#a86b61", tone2: "#392629" },
   { code: "DgmibDNhaNW", title: "Their Favourite Girl", tone1: "#826b9d", tone2: "#292432" },
   { code: "Dgzbk3szn34", title: "This Is the Indian Wedding", tone1: "#93905c", tone2: "#343322" },
+  { code: "DgxfKFtCNnY", title: "Eshika & Mudit Wedding", tone1: "#9e4a52", tone2: "#36181c" },
 ];
 
 function mulberry32(seed) {

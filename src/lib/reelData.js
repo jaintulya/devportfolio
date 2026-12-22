@@ -584,25 +584,6 @@ const rotatingArchiveByCategory = {
       "embedUrl": "https://www.instagram.com/reel/DgpdXbnzmxp/"
     },
     {
-      "id": "DgPs-62T10W",
-      "sc": "DgPs-62T10W",
-      "category": "varmala",
-      "title": "Feels Like Home",
-      "couple": "Feels Like Home",
-      "location": "India",
-      "description": "Smiling side-by-side on the mandap stage with the person who feels like home 🤍",
-      "viewsNum": 3142,
-      "views": "3,142",
-      "isFixed": false,
-      "vercelHero": true,
-      "brandLogo": "SP",
-      "isCkp": false,
-      "aspect": "9:16",
-      "poster": "/thumbnails/DgPs-62T10W.webp",
-      "videoUrl": "/reels/DgPs-62T10W.mp4",
-      "embedUrl": "https://www.instagram.com/reel/DgPs-62T10W/"
-    },
-    {
       "id": "DfOmzuts3UW",
       "sc": "DfOmzuts3UW",
       "category": "varmala",
@@ -1471,6 +1452,25 @@ const rotatingArchiveByCategory = {
     }
   ],
   "moment": [
+    {
+      "id": "DgPs-62T10W",
+      "sc": "DgPs-62T10W",
+      "category": "moment",
+      "title": "Feels Like Home",
+      "couple": "Feels Like Home",
+      "location": "India",
+      "description": "Smiling side-by-side on the mandap stage with the person who feels like home 🤍",
+      "viewsNum": 3142,
+      "views": "3,142",
+      "isFixed": false,
+      "vercelHero": true,
+      "brandLogo": "SP",
+      "isCkp": false,
+      "aspect": "9:16",
+      "poster": "/thumbnails/DgPs-62T10W.webp",
+      "videoUrl": "/reels/DgPs-62T10W.mp4",
+      "embedUrl": "https://www.instagram.com/reel/DgPs-62T10W/"
+    },
     {
       "id": "DhAPhS4M0QC",
       "sc": "DhAPhS4M0QC",
