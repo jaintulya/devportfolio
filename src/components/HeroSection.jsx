@@ -34,19 +34,26 @@ const HeroReelCard = memo(function HeroReelCard({
 
   const handlePointerUp = (e) => {
     const start = pressRef.current;
-    pressRef.current = null;
     try { e.currentTarget.releasePointerCapture(e.pointerId); } catch {}
     if (!start) return;
-    if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) return;
-    onSelectReel?.(reel.code, start.rect);
+    if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) {
+      pressRef.current = null;
+      return;
+    }
+    // Leave pressRef populated so the native `onClick` (which grants full iOS/Android/Chrome audio activation) uses the exact captured rect
+    pressRef.current = { ...start, releasedAt: Date.now() };
   };
 
-  const handleKeyDown = (e) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      const rect = e.currentTarget.getBoundingClientRect();
-      onSelectReel?.(reel.code, { left: rect.left, top: rect.top, width: rect.width, height: rect.height });
+  // Native click event is required by Chrome/Safari to unlock unmuted video autoplay synchronously
+  const handleClick = (e) => {
+    const start = pressRef.current;
+    pressRef.current = null;
+    if (start && Date.now() - (start.releasedAt || 0) < 600) {
+      onSelectReel?.(reel.code, start.rect);
+      return;
     }
+    const rect = e.currentTarget.getBoundingClientRect();
+    onSelectReel?.(reel.code, { left: rect.left, top: rect.top, width: rect.width, height: rect.height });
   };
 
   return (
@@ -56,7 +63,7 @@ const HeroReelCard = memo(function HeroReelCard({
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerUp}
       onPointerCancel={() => { pressRef.current = null; }}
-      onKeyDown={handleKeyDown}
+      onClick={handleClick}
       tabIndex={dupIdx === 1 ? -1 : 0}
       aria-label={`Watch reel: ${reel.title}`}
       data-col={colIdx}
@@ -80,6 +87,7 @@ const HeroReelCard = memo(function HeroReelCard({
 export default function HeroSection({ active = true }) {
   const heroRef = useRef(null);
   const stageRef = useRef(null);
+  const modalRef = useRef(null);
 
   const [wallMounted, setWallMounted] = useState(false);
   const [ready, setReady] = useState(false);
@@ -94,11 +102,14 @@ export default function HeroSection({ active = true }) {
   const handleSelectReel = useCallback((code, rect) => {
     const full = getReelById(code);
     if (full) {
+      // Trigger unmuted playback synchronously inside the tap/click gesture (unlocks iOS & Android sound!)
+      modalRef.current?.playWithSound(full.videoUrl, full.poster);
       setSelectedState({ reel: full, sourceRect: rect });
     }
   }, []);
 
   const handleCloseReel = useCallback(() => {
+    modalRef.current?.stopVideo();
     setSelectedState(null);
   }, []);
 
@@ -291,12 +302,15 @@ export default function HeroSection({ active = true }) {
       </div>
 
       <ReelVideoModal
+        ref={modalRef}
         isOpen={Boolean(selectedReel)}
         reel={selectedReel}
         sourceRect={selectedState?.sourceRect || null}
         isMobile={isMobile}
         minimalOnly
         showCaption
+        keepAliveVideo
+        alwaysUnmutedOnOpen
         onClose={handleCloseReel}
       />
     </section>

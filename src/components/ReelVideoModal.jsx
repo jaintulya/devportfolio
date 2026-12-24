@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState, useCallback } from "react";
 import { createPortal } from "react-dom";
 import WorkBgOrnaments, {
   WORKBG_MOBILE_BACKGROUND,
@@ -14,7 +14,7 @@ function formatSeconds(sec) {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
-export default function ReelVideoModal({
+const ReelVideoModal = forwardRef(function ReelVideoModal({
   isOpen,
   reel,
   reelsList = [],
@@ -23,11 +23,13 @@ export default function ReelVideoModal({
   isMobile = false,
   minimalOnly = false,
   showCaption = false,
+  keepAliveVideo = false,
+  alwaysUnmutedOnOpen = false,
   sourceRect = null,
   onClose,
   onNavigate,
   onSelectIndex,
-}) {
+}, ref) {
   const videoRef = useRef(null);
   const playerBoxRef = useRef(null);
   const minimalCardRef = useRef(null);
@@ -53,15 +55,90 @@ export default function ReelVideoModal({
   const [durationSec, setDurationSec] = useState(0);
   const [tapFeedback, setTapFeedback] = useState(null);
 
+  const directPlayRef = useRef(false);
+
+  // Synchronous unmuted play trigger called directly inside a user tap/click gesture (unlocks iOS Safari & Android audio)
+  useImperativeHandle(ref, () => ({
+    playWithSound(videoUrl, posterUrl) {
+      const vid = videoRef.current;
+      if (!vid || !videoUrl) return;
+      wantsMutedRef.current = false;
+      directPlayRef.current = true;
+      setIsMuted(false);
+      setVolume(1);
+      lastVolumeRef.current = 1;
+      setNeedsSoundTap(false);
+      setLoadError(false);
+      setIsBuffering(true);
+      setCurrentTime(0);
+      setDurationSec(0);
+      try {
+        vid.pause();
+        vid.muted = false;
+        vid.defaultMuted = false;
+        vid.volume = 1;
+        if (posterUrl) vid.poster = posterUrl;
+        vid.src = videoUrl;
+        const p = vid.play();
+        if (p && typeof p.then === "function") {
+          p.then(() => {
+            setIsPlaying(true);
+            setNeedsSoundTap(false);
+          }).catch((err) => {
+            // Only fallback to muted when autoplay policy specifically rejects unmuted playback
+            if (err?.name === "NotAllowedError") {
+              vid.muted = true;
+              setIsMuted(true);
+              setNeedsSoundTap(true);
+              vid.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
+            } else {
+              setIsPlaying(false);
+            }
+          });
+        }
+      } catch {
+        setIsPlaying(false);
+      }
+    },
+    stopVideo() {
+      const vid = videoRef.current;
+      directPlayRef.current = false;
+      if (!vid) return;
+      try {
+        vid.pause();
+        vid.removeAttribute("src");
+        vid.removeAttribute("poster");
+        vid.load();
+      } catch {}
+    },
+  }), []);
+
   useEffect(() => {
     setMounted(true);
   }, []);
 
   // Autoplay immediately with sound; gracefully fallback to muted autoplay + "Tap for sound" pill if policy blocks
   useEffect(() => {
-    if (!isOpen || !reel) return;
+    if (!isOpen || !reel) {
+      if (keepAliveVideo && videoRef.current && videoRef.current.hasAttribute("src")) {
+        try {
+          videoRef.current.pause();
+          videoRef.current.removeAttribute("src");
+          videoRef.current.removeAttribute("poster");
+          videoRef.current.load();
+        } catch {}
+      }
+      directPlayRef.current = false;
+      return;
+    }
     const vid = videoRef.current;
     if (!vid) return;
+
+    // When opened synchronously via playWithSound(), the exact <video> is already playing unmuted — don't interrupt it
+    if (keepAliveVideo && directPlayRef.current && retryKey === 0) {
+      directPlayRef.current = false;
+      return;
+    }
 
     let cancelled = false;
     setIsBuffering(true);
@@ -69,6 +146,11 @@ export default function ReelVideoModal({
     setCurrentTime(0);
     setDurationSec(0);
     setNeedsSoundTap(false);
+    if (alwaysUnmutedOnOpen) {
+      wantsMutedRef.current = false;
+      vid.volume = 1;
+      setVolume(1);
+    }
 
     const startPlayback = async () => {
       try {
@@ -107,7 +189,7 @@ export default function ReelVideoModal({
         } catch { }
       }
     };
-  }, [isOpen, reel?.id, retryKey]);
+  }, [isOpen, reel?.id, retryKey, keepAliveVideo, alwaysUnmutedOnOpen]);
 
   // Never trap visitors on an infinite buffering spinner on slow or dropped mobile networks
   useEffect(() => {
@@ -373,28 +455,32 @@ export default function ReelVideoModal({
     return () => anim.cancel();
   }, [isOpen, minimalOnly, reel?.id, sourceRect]);
 
-  if (!mounted || !isOpen || !reel || typeof document === "undefined") {
+  if (!mounted || typeof document === "undefined") {
     return null;
   }
+  if ((!isOpen || !reel) && !(keepAliveVideo && minimalOnly)) {
+    return null;
+  }
+  const activeReel = reel || { id: "", title: "", poster: "", videoUrl: "", aspect: "9:16", embedUrl: "" };
 
   const totalCount = Math.max(reelsList.length, 1);
   const safeIndex = activeIndex >= 0 ? activeIndex : 0;
   const progressPct =
     durationSec > 0 ? Math.min(100, (currentTime / durationSec) * 100) : 0;
-  const is16x9 = reel.aspect === "16:9";
-  const is4x5 = reel.aspect === "4:5";
-  const description = (reel.description || "").trim();
-  const titleWords = String(reel.title || "").trim().split(/\s+/).filter(Boolean);
+  const is16x9 = activeReel.aspect === "16:9";
+  const is4x5 = activeReel.aspect === "4:5";
+  const description = (activeReel.description || "").trim();
+  const titleWords = String(activeReel.title || "").trim().split(/\s+/).filter(Boolean);
   const prevTitleWord = titleWords.length >= 2 ? titleWords[titleWords.length - 2] : "";
   const isPairedSymbol = prevTitleWord === "&" || prevTitleWord === "|" || prevTitleWord.toLowerCase() === "and";
   const accentCount = isPairedSymbol && titleWords.length >= 3 ? 3 : 1;
   const titleLead = titleWords.length > accentCount ? titleWords.slice(0, -accentCount).join(" ") : "";
-  const titleAccent = titleWords.length > 0 ? titleWords.slice(-accentCount).join(" ") : reel.title;
+  const titleAccent = titleWords.length > 0 ? titleWords.slice(-accentCount).join(" ") : activeReel.title;
   const accentMatch = String(titleAccent || "").match(/^([A-Za-z])(.*)$/);
   const accentSwashCap = accentMatch ? accentMatch[1] : "";
   const accentRest = accentMatch ? accentMatch[2] : titleAccent;
   const igHref =
-    reel.embedUrl || "https://www.instagram.com/shaadi.pitara/";
+    activeReel.embedUrl || "https://www.instagram.com/shaadi.pitara/";
 
   const minimalHeightExpr = showCaption
     ? isMobile ? "min(72svh, 580px)" : "min(76svh, 660px)"
@@ -469,13 +555,14 @@ export default function ReelVideoModal({
     <>
       <video
         ref={videoRef}
-        key={`${reel.id}-${retryKey}`}
-        src={reel.videoUrl}
-        poster={reel.poster}
+        key={keepAliveVideo ? `keepalive-${retryKey}` : `${activeReel.id}-${retryKey}`}
+        src={keepAliveVideo ? (isOpen ? activeReel.videoUrl : undefined) : activeReel.videoUrl}
+        poster={keepAliveVideo ? (isOpen ? activeReel.poster : undefined) : activeReel.poster}
+        muted={isMuted}
         playsInline
-        autoPlay
+        autoPlay={isOpen}
         loop
-        preload="auto"
+        preload={isOpen ? "auto" : "none"}
         controls={false}
         controlsList="nodownload noplaybackrate"
         disablePictureInPicture
@@ -583,9 +670,9 @@ export default function ReelVideoModal({
           >
             Tap to Retry
           </button>
-          {reel.embedUrl && (
+          {activeReel.embedUrl && (
             <a
-              href={reel.embedUrl}
+              href={activeReel.embedUrl}
               target="_blank"
               rel="noopener noreferrer"
               style={{
@@ -938,30 +1025,34 @@ export default function ReelVideoModal({
 
   // Minimal Pure Video Mode (used by Packages preview & Hero thumbnail click)
   if (minimalOnly) {
-    const shortCaption = String(reel.title || "")
+    const shortCaption = String(activeReel.title || "")
       .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "")
       .trim();
 
     return createPortal(
       <div
-        onClick={onClose}
+        onClick={isOpen ? onClose : undefined}
         style={{
           position: "fixed",
           inset: 0,
-          zIndex: 999999,
+          zIndex: isOpen ? 999999 : -1,
           background: "rgba(15, 3, 5, 0.85)",
-          backdropFilter: "blur(14px)",
-          WebkitBackdropFilter: "blur(14px)",
+          backdropFilter: isOpen ? "blur(14px)" : "none",
+          WebkitBackdropFilter: isOpen ? "blur(14px)" : "none",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
           padding: 16,
-          touchAction: "none",
-          animation: "spBackdropFade 0.28s ease both",
+          touchAction: isOpen ? "none" : "auto",
+          opacity: isOpen ? 1 : 0,
+          visibility: isOpen ? "visible" : "hidden",
+          pointerEvents: isOpen ? "auto" : "none",
+          animation: isOpen ? "spBackdropFade 0.28s ease both" : "none",
         }}
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Playing reel: ${reel.title}`}
+        role={isOpen ? "dialog" : undefined}
+        aria-modal={isOpen ? "true" : undefined}
+        aria-hidden={!isOpen}
+        aria-label={isOpen ? `Playing reel: ${activeReel.title}` : undefined}
       >
         <div
           ref={minimalCardRef}
@@ -1786,4 +1877,6 @@ export default function ReelVideoModal({
     </div>,
     document.body
   );
-}
+});
+
+export default ReelVideoModal;
